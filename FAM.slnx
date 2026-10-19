@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="src/FAM.Application/FAM.Application.csproj" Id="754cbfdd-bfce-45e0-85c9-d1e2287dd6f5" />
+  <Project Path="src/FAM.Domain/FAM.Domain.csproj" Id="4296c702-cd0f-466d-85d5-84e5ee41a2fa" />
+  <Project Path="src/FAM.Infrastructure/FAM.Infrastructure.csproj" Id="0437f0ed-259f-41dd-8100-8a48002fa732" />
   <Project Path="src/FAM.Presentation.UI.Web/FAM.Presentation.UI.Web.csproj" Id="0339a8cb-c7b0-40c8-829e-115c9230be24" />
 </Solution>
