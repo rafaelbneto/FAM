@@ -1,0 +1,18 @@
+@model FAM.Application.Accounts.AccountDto
+@{ ViewData["Title"] = "Área do vendedor"; }
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1>Área do vendedor</h1>
+        <div class="card mt-3">
+            <div class="card-body">
+                <h2 class="h4">Bem-vindo ao Feito à Mão!</h2>
+                <p>Você está conectado à sua conta.</p>
+                <p class="text-break"><strong>E-mail:</strong> @Model.Email</p>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="btn btn-outline-secondary">Sair</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
