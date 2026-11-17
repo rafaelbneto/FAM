@@ -40,7 +40,9 @@ public static class DependencyInjection
         services.AddScoped<LojaService>();
         services.AddScoped<ICatalogoRepository, CatalogoRepository>();
         services.AddScoped<CatalogoService>();
-        services.AddSingleton<IArquivoImagens, ArquivoImagens>();
+        services.AddSingleton<ArquivoImagens>();
+        services.AddSingleton<IArquivoImagens>(provider => provider.GetRequiredService<ArquivoImagens>());
+        services.AddScoped<ReconciliacaoImagens>();
         services.AddHttpClient<IConsultaCep, ClienteViaCep>(cliente =>
         {
             cliente.BaseAddress = new Uri("https://viacep.com.br/ws/");
