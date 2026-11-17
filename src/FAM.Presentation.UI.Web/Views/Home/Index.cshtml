@@ -2,4 +2,15 @@
     ViewData["Title"] = "Início";
 }
 
-<h1>Feito à Mão</h1>
+<section class="home-hero" aria-labelledby="home-title">
+    <div class="home-copy">
+        <h1 id="home-title">Peças com história.<br />Feitas por gente.</h1>
+        <p>Um espaço para artesãos independentes apresentarem seu trabalho e para quem procura artesanato conhecer quem produz.</p>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="button" asp-controller="Conta" asp-action="Cadastro">Criar minha conta</a>
+        }
+    </div>
+    <img class="home-photo" src="~/images/produto-vaso-ceramica.png" asp-append-version="true"
+         alt="Dois vasos de cerâmica artesanal sobre uma prateleira" />
+</section>
