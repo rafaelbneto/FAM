@@ -1,11 +1,10 @@
-using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using FAM.Application.Lojas;
 using FAM.Application.Produtos;
 using FAM.Application.Imagens;
 using FAM.Presentation.UI.Web.Models;
+using FAM.Application.Lojas.Cep;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,31 +17,20 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
     private string UsuarioId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
     [HttpGet("cep")]
-    public async Task<IActionResult> ConsultarCep(string? cep, [FromServices] IHttpClientFactory clientes,
+    public async Task<IActionResult> ConsultarCep(string? cep, [FromServices] IConsultaCep viaCep,
         CancellationToken cancellationToken)
     {
         if (cep is null || !Regex.IsMatch(cep, @"\A[0-9]{8}\z"))
             return BadRequest();
 
-        using var cliente = clientes.CreateClient("ViaCep");
-        try
+        var resultado = await viaCep.ConsultarAsync(cep, cancellationToken);
+        return resultado.Estado switch
         {
-            var endereco = await cliente.GetFromJsonAsync<EnderecoViaCep>($"{cep}/json/", cancellationToken);
-            if (endereco is null || endereco.Erro.ValueKind == JsonValueKind.True ||
-                endereco.Erro is { ValueKind: JsonValueKind.String } erro && erro.GetString() == "true")
-                return NotFound();
-
-            return Ok(new { endereco.Logradouro, endereco.Bairro, Cidade = endereco.Localidade, endereco.Uf });
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested &&
-            exception is HttpRequestException or JsonException or OperationCanceledException)
-        {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable);
-        }
+            EstadoConsultaCep.Encontrado => Ok(resultado.Endereco),
+            EstadoConsultaCep.Inexistente => NotFound(),
+            _ => StatusCode(StatusCodes.Status503ServiceUnavailable)
+        };
     }
-
-    private sealed record EnderecoViaCep(string? Logradouro, string? Bairro, string? Localidade, string? Uf,
-        JsonElement Erro);
 
     [HttpGet("/lojas/{slug}")]
     [AllowAnonymous]
