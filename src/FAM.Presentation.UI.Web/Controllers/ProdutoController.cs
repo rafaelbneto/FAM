@@ -56,12 +56,13 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
         SalvarAsync(id, formulario, ct);
 
     [HttpPost("{id:guid}/publicacao")]
-    public async Task<IActionResult> Publicacao([FromRoute] Guid id, [FromForm] bool? publicado, CancellationToken ct)
+    public async Task<IActionResult> Publicacao([FromRoute] Guid id, [FromForm] bool? publicado,
+        [FromForm] string? versao, CancellationToken ct)
     {
-        if (!ModelState.IsValid || publicado is null)
+        if (!ModelState.IsValid || publicado is null || !VersaoFormulario.Valida(versao))
             return BadRequest();
 
-        return Finalizar(await catalogo.MudarPublicacaoAsync(id, UsuarioId, publicado.Value, ct),
+        return Finalizar(await catalogo.MudarPublicacaoAsync(id, UsuarioId, publicado.Value, versao!, ct),
             publicado.Value ? "Produto publicado." : "Produto pausado.");
     }
 
@@ -73,11 +74,16 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
     }
 
     [HttpPost("{id:guid}/excluir")]
-    public async Task<IActionResult> ConfirmarExclusao([FromRoute] Guid id, CancellationToken ct) =>
-        Finalizar(await catalogo.ExcluirAsync(id, UsuarioId, ct), "Produto excluído.");
+    public async Task<IActionResult> ConfirmarExclusao([FromRoute] Guid id, [FromForm] string? versao, CancellationToken ct) =>
+        VersaoFormulario.Valida(versao)
+            ? Finalizar(await catalogo.ExcluirAsync(id, UsuarioId, versao!, ct), "Produto excluído.")
+            : BadRequest();
 
     private async Task<IActionResult> SalvarAsync(Guid? id, FormularioProduto formulario, CancellationToken ct)
     {
+        if (id.HasValue && !VersaoFormulario.Valida(formulario.Versao))
+            return BadRequest();
+
         formulario.Id = id;
         if (id.HasValue)
         {
@@ -87,7 +93,8 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
             formulario.FotosAtuais = existente.Fotos;
         }
 
-        if (!ModelState.IsValid)
+        if (!ModelState.IsValid || formulario.PrecoValidado() is not decimal preco ||
+            formulario.Categoria is not { } categoria || formulario.Disponibilidade is not { } disponibilidade)
             return View("Formulario", formulario);
 
         if (formulario.Arquivos.Count > 5)
@@ -103,11 +110,17 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
         try
         {
             var arquivos = formulario.Arquivos.Select<IFormFile, Func<Stream>>(file => file.OpenReadStream).ToArray();
-            var resultado = await catalogo.SalvarAsync(id, UsuarioId, formulario, ordem, arquivos, formulario.Versao, ct);
-            if (resultado != ResultadoProduto.FotosInvalidas)
-                return Finalizar(resultado, id.HasValue ? "Produto atualizado." : "Produto publicado.");
+            var dados = new DadosProduto(formulario.Nome, formulario.Descricao, categoria, preco,
+                disponibilidade, formulario.Personalizavel);
+            var resultado = await catalogo.SalvarAsync(id, UsuarioId,
+                new SalvarProduto(dados, ordem.Select(InterpretarFoto).ToArray(), arquivos, formulario.Versao), ct);
 
-            ModelState.AddModelError(nameof(formulario.Arquivos), "Selecione de uma a cinco fotos válidas.");
+            if (resultado == ResultadoProduto.DadosInvalidos)
+                ModelState.AddModelError(string.Empty, "Confira os dados do produto.");
+            else if (resultado == ResultadoProduto.FotosInvalidas)
+                ModelState.AddModelError(nameof(formulario.Arquivos), "Selecione de uma a cinco fotos válidas.");
+            else
+                return Finalizar(resultado, id.HasValue ? "Produto atualizado." : "Produto publicado.");
         }
         catch (ImagemInvalidaException erro)
         {
@@ -115,6 +128,18 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
         }
 
         return View("Formulario", formulario);
+    }
+
+    private static ReferenciaFoto InterpretarFoto(string chave)
+    {
+        if (Guid.TryParseExact(chave, "N", out var id))
+            return new ReferenciaFoto.Existente(id);
+
+        if (chave.StartsWith("nova-", StringComparison.Ordinal) &&
+            int.TryParse(chave.AsSpan(5), out var indice) && chave == $"nova-{indice}")
+            return new ReferenciaFoto.Nova(indice);
+
+        return new ReferenciaFoto.Existente(Guid.Empty);
     }
 
     private IActionResult Finalizar(ResultadoProduto resultado, string mensagem)

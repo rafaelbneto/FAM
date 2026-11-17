@@ -50,7 +50,7 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
     {
         var loja = await lojas.BuscarPublicaAsync(slug, cancellationToken);
         return loja is null ? NotFound() : View(new PerfilVendedor(loja,
-            await catalogo.ListarDoVendedorAsync(loja.Id, true, cancellationToken)));
+            await catalogo.ListarPublicadosDoVendedorAsync(loja.Id, cancellationToken)));
     }
 
     [HttpGet("")]
@@ -58,7 +58,7 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
     public async Task<IActionResult> MinhaLoja(CancellationToken cancellationToken)
     {
         var loja = await lojas.BuscarMinhaLojaAsync(UsuarioId, cancellationToken);
-        var produtos = loja is null ? [] : await catalogo.ListarDoVendedorAsync(loja.Id, false, cancellationToken);
+        var produtos = loja is null ? [] : await catalogo.ListarParaPainelAsync(loja.Id, cancellationToken);
         return View(new PainelVendedor(loja, produtos));
     }
 
@@ -75,14 +75,14 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
     public async Task<IActionResult> Criar(CancellationToken cancellationToken)
     {
         return await lojas.BuscarMinhaLojaAsync(UsuarioId, cancellationToken) is null
-            ? Formulario(new PerfilLoja())
+            ? Formulario(new FormularioLoja())
             : RedirectToAction(nameof(MinhaLoja));
     }
 
     [HttpPost("criar")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> Criar([FromForm] PerfilLoja perfil, IFormFile? fotoPerfil, CancellationToken cancellationToken)
+    public async Task<IActionResult> Criar([FromForm] FormularioLoja perfil, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
             return Formulario(perfil);
@@ -90,8 +90,8 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         ResultadoLoja resultado;
         try
         {
-            await using var foto = fotoPerfil?.OpenReadStream();
-            resultado = await lojas.CriarAsync(UsuarioId, perfil, foto, cancellationToken);
+            await using var foto = perfil.FotoPerfil?.OpenReadStream();
+            resultado = await lojas.CriarAsync(UsuarioId, perfil.ParaComando(foto), cancellationToken);
         }
         catch (ImagemInvalidaException erro)
         {
@@ -103,7 +103,9 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         if (resultado == ResultadoLoja.Sucesso)
             return VoltarParaLoja("Seu perfil já está público.");
 
-        ModelState.AddModelError(string.Empty, "Não foi possível salvar o perfil. Tente novamente.");
+        ModelState.AddModelError(string.Empty, resultado == ResultadoLoja.DadosInvalidos
+            ? "Confira os dados e os contatos selecionados para divulgação."
+            : "Não foi possível salvar o perfil. Tente novamente.");
         return Formulario(perfil);
     }
 
@@ -111,16 +113,18 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
     public async Task<IActionResult> Editar(Guid id, CancellationToken cancellationToken)
     {
         var loja = await lojas.BuscarMinhaLojaAsync(UsuarioId, cancellationToken);
-        return loja is null || loja.Id != id ? NotFound() : Formulario(loja.Perfil, id, loja.TemFoto);
+        return loja is null || loja.Id != id ? NotFound() : Formulario(FormularioLoja.DaLoja(loja), id, loja.TemFoto);
     }
 
     [HttpPost("editar/{id:guid}")]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
-    public async Task<IActionResult> Editar([FromRoute] Guid id, [FromForm] PerfilLoja perfil,
-        IFormFile? fotoPerfil, bool removerFoto,
+    public async Task<IActionResult> Editar([FromRoute] Guid id, [FromForm] FormularioLoja perfil,
         CancellationToken cancellationToken)
     {
+        if (!VersaoFormulario.Valida(perfil.Versao))
+            return BadRequest();
+
         var loja = await lojas.BuscarMinhaLojaAsync(UsuarioId, cancellationToken);
         if (loja is null || loja.Id != id)
             return NotFound();
@@ -130,8 +134,8 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         ResultadoLoja resultado;
         try
         {
-            await using var foto = fotoPerfil?.OpenReadStream();
-            resultado = await lojas.EditarAsync(UsuarioId, id, perfil, foto, removerFoto, cancellationToken);
+            await using var foto = perfil.FotoPerfil?.OpenReadStream();
+            resultado = await lojas.EditarAsync(UsuarioId, id, perfil.ParaComando(foto), cancellationToken);
         }
         catch (ImagemInvalidaException erro)
         {
@@ -145,7 +149,9 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         if (resultado == ResultadoLoja.AlteracaoConcorrente)
             return VoltarParaLoja("O perfil mudou durante a edição. Confira o estado atual antes de tentar novamente.");
 
-        ModelState.AddModelError(string.Empty, "Não foi possível salvar o perfil. Tente novamente.");
+        ModelState.AddModelError(string.Empty, resultado == ResultadoLoja.DadosInvalidos
+            ? "Confira os dados e os contatos selecionados para divulgação."
+            : "Não foi possível salvar o perfil. Tente novamente.");
         return Formulario(perfil, id, loja.TemFoto);
     }
 
@@ -158,9 +164,13 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
 
     [HttpPost("excluir/{id:guid}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmarExclusao([FromRoute] Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> ConfirmarExclusao([FromRoute] Guid id, [FromForm] string? versao,
+        CancellationToken cancellationToken)
     {
-        var resultado = await lojas.ExcluirAsync(UsuarioId, id, cancellationToken);
+        if (!VersaoFormulario.Valida(versao))
+            return BadRequest();
+
+        var resultado = await lojas.ExcluirAsync(UsuarioId, id, versao!, cancellationToken);
         return resultado switch
         {
             ResultadoLoja.Sucesso => VoltarParaLoja("Perfil excluído."),
@@ -169,10 +179,10 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         };
     }
 
-    private ViewResult Formulario(PerfilLoja perfil, Guid? id = null, bool temFoto = false)
+    private ViewResult Formulario(FormularioLoja perfil, Guid? id = null, bool temFoto = false)
     {
-        ViewData["LojaId"] = id;
-        ViewData["TemFoto"] = temFoto;
+        perfil.Id = id;
+        perfil.TemFoto = temFoto;
         return View("Formulario", perfil);
     }
 

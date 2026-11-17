@@ -20,17 +20,45 @@ public sealed class Produto
     public bool Personalizavel { get; private set; }
     public bool Publicado { get; private set; } = true;
     public byte[] Versao { get; private set; } = [];
-    public ICollection<FotoProduto> Fotos { get; } = new List<FotoProduto>();
+    private readonly List<FotoProduto> fotos = [];
+    public IReadOnlyCollection<FotoProduto> Fotos => fotos.AsReadOnly();
 
     public void Atualizar(string nome, string descricao, CategoriaProduto categoria, decimal preco,
         DisponibilidadeProduto disponibilidade, bool personalizavel)
     {
+        if (!DadosValidos(nome, descricao, categoria, preco, disponibilidade))
+            throw new ArgumentException("Os dados do produto são inválidos.");
+
         Nome = nome.Trim();
         Descricao = descricao.Trim();
         Categoria = categoria;
         Preco = preco;
         Disponibilidade = disponibilidade;
         Personalizavel = personalizavel;
+    }
+
+    public static bool DadosValidos(string nome, string descricao, CategoriaProduto categoria, decimal preco,
+        DisponibilidadeProduto disponibilidade) =>
+        !string.IsNullOrWhiteSpace(nome) && nome.Trim().Length <= 150 &&
+        !string.IsNullOrWhiteSpace(descricao) && descricao.Trim().Length <= 3000 &&
+        Enum.IsDefined(categoria) && Enum.IsDefined(disponibilidade) &&
+        preco is >= 0.01m and <= 999999.99m && decimal.Round(preco, 2) == preco;
+
+    public void DefinirGaleria(IReadOnlyList<Guid> ids)
+    {
+        if (ids.Count is < 1 or > 5 || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Count)
+            throw new ArgumentException("A galeria deve ter de uma a cinco fotos distintas.", nameof(ids));
+
+        fotos.RemoveAll(foto => !ids.Contains(foto.Id));
+        var existentes = fotos.ToDictionary(foto => foto.Id);
+        for (var ordem = 0; ordem < ids.Count; ordem++)
+        {
+            var id = ids[ordem];
+            if (existentes.TryGetValue(id, out var foto))
+                foto.Ordenar(ordem);
+            else
+                fotos.Add(new FotoProduto(id, ordem));
+        }
     }
 
     public void DefinirPublicacao(bool publicado) => Publicado = publicado;
@@ -47,5 +75,5 @@ public sealed class FotoProduto
     public Guid Id { get; private set; }
     public Guid ProdutoId { get; private set; }
     public int Ordem { get; private set; }
-    public void Ordenar(int ordem) => Ordem = ordem;
+    internal void Ordenar(int ordem) => Ordem = ordem;
 }

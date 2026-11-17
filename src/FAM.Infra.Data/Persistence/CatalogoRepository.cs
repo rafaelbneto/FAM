@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using FAM.Application.Lojas;
 using FAM.Application.Produtos;
 using FAM.Domain.Entities;
@@ -10,12 +9,22 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
 {
     private const string Comparacao = "Latin1_General_100_CI_AI";
 
-    private static readonly Expression<Func<Produto, CardProduto>> ProjetarCard = produto =>
-        new CardProduto(produto.Id, produto.Nome, produto.Categoria, produto.Preco, produto.Disponibilidade,
-            produto.Personalizavel, produto.Publicado, produto.Fotos.OrderBy(foto => foto.Ordem)
-                .Select(foto => (Guid?)foto.Id).FirstOrDefault(),
-            produto.Loja.NomeFantasia, produto.Loja.Slug, produto.Loja.Endereco.Cidade, produto.Loja.Endereco.Uf,
-            produto.LojaId, produto.Loja.FotoChave != null);
+    private static IQueryable<CardComVersao> ProjetarCards(IQueryable<Produto> produtos) =>
+        produtos.Select(produto => new CardComVersao
+        {
+            Card = new CardProduto(produto.Id, produto.Nome, produto.Categoria, produto.Preco, produto.Disponibilidade,
+                produto.Personalizavel, produto.Publicado, produto.Fotos.OrderBy(foto => foto.Ordem)
+                    .Select(foto => (Guid?)foto.Id).FirstOrDefault(),
+                produto.Loja.NomeFantasia, produto.Loja.Slug, produto.Loja.Endereco.Cidade, produto.Loja.Endereco.Uf,
+                produto.LojaId, produto.Loja.FotoChave != null),
+            Versao = produto.Versao
+        });
+
+    private sealed class CardComVersao
+    {
+        public required CardProduto Card { get; init; }
+        public required byte[] Versao { get; init; }
+    }
 
     public async Task<Vitrine> BuscarVitrineAsync(FiltrosCatalogo filtros, CancellationToken ct)
     {
@@ -37,37 +46,53 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
 
         var total = await consulta.CountAsync(ct);
         var pagina = Math.Clamp(filtros.Pagina, 1, Math.Max(1, (total + FiltrosCatalogo.TamanhoPagina - 1) / FiltrosCatalogo.TamanhoPagina));
-        var produtos = await consulta.OrderBy(produto => produto.Nome).ThenBy(produto => produto.Id)
-            .Skip((pagina - 1) * FiltrosCatalogo.TamanhoPagina).Take(FiltrosCatalogo.TamanhoPagina)
-            .Select(ProjetarCard).ToListAsync(ct);
+        var produtos = await ProjetarCards(consulta.OrderBy(produto => produto.Nome).ThenBy(produto => produto.Id)
+            .Skip((pagina - 1) * FiltrosCatalogo.TamanhoPagina).Take(FiltrosCatalogo.TamanhoPagina))
+            .Select(produto => produto.Card).ToListAsync(ct);
         return new(filtros with { Pagina = pagina, Local = selecionado is null ? null : filtros.Local }, produtos, locais, total);
     }
 
-    public async Task<IReadOnlyList<CardProduto>> ListarDoVendedorAsync(Guid lojaId, bool somentePublicados, CancellationToken ct) =>
-        await contexto.Produtos.Where(produto => produto.LojaId == lojaId && (!somentePublicados || produto.Publicado))
-            .OrderBy(produto => produto.Nome).ThenBy(produto => produto.Id).Select(ProjetarCard).ToListAsync(ct);
+    public async Task<IReadOnlyList<CardProduto>> ListarPublicadosDoVendedorAsync(Guid lojaId, CancellationToken ct) =>
+        await ProjetarCards(contexto.Produtos.Where(produto => produto.LojaId == lojaId && produto.Publicado)
+            .OrderBy(produto => produto.Nome).ThenBy(produto => produto.Id))
+            .Select(produto => produto.Card).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<ProdutoNoPainel>> ListarParaPainelAsync(Guid lojaId, CancellationToken ct)
+    {
+        var produtos = await ProjetarCards(contexto.Produtos.Where(produto => produto.LojaId == lojaId)
+            .OrderBy(produto => produto.Nome).ThenBy(produto => produto.Id)).ToListAsync(ct);
+        return produtos.Select(produto => new ProdutoNoPainel(produto.Card, Convert.ToBase64String(produto.Versao)))
+            .ToArray();
+    }
 
     public async Task<DetalheProduto?> BuscarDetalheAsync(Guid id, CancellationToken ct)
     {
-        var consulta = contexto.Produtos.Where(produto => produto.Id == id && produto.Publicado);
-        var card = await consulta.Select(ProjetarCard).SingleOrDefaultAsync(ct);
-        if (card is null)
+        var detalhe = await (
+            from produto in contexto.Produtos.AsSingleQuery()
+            where produto.Id == id && produto.Publicado
+            join perfil in LojaRepository.ProjetarPublicas(contexto.Lojas) on produto.LojaId equals perfil.Id
+            select new
+            {
+                produto.Id,
+                produto.Nome,
+                produto.Categoria,
+                produto.Preco,
+                produto.Disponibilidade,
+                produto.Personalizavel,
+                produto.Publicado,
+                produto.Descricao,
+                Fotos = produto.Fotos.OrderBy(foto => foto.Ordem).Select(foto => foto.Id).ToArray(),
+                Vendedor = perfil
+            }).SingleOrDefaultAsync(ct);
+        if (detalhe is null)
             return null;
 
-        var detalhe = await consulta.Select(produto => new
-        {
-            produto.Descricao,
-            Fotos = produto.Fotos.OrderBy(foto => foto.Ordem).Select(foto => foto.Id).ToArray(),
-            Vendedor = new LojaPublica(produto.Loja.Id, produto.Loja.NomeFantasia, produto.Loja.Apresentacao,
-                produto.Loja.Endereco.Cidade, produto.Loja.Endereco.Uf,
-                produto.Loja.ExibirWhatsApp ? produto.Loja.WhatsApp : null,
-                produto.Loja.ExibirInstagram ? produto.Loja.Instagram : null,
-                produto.Loja.ExibirEmail ? produto.Loja.EmailPublico : null,
-                produto.Loja.ExibirPinterest ? produto.Loja.Pinterest : null,
-                produto.Loja.FotoChave != null, produto.Loja.AceitaEncomendas)
-        }).SingleOrDefaultAsync(ct);
-        return detalhe is null ? null : new DetalheProduto(card with { FotoId = detalhe.Fotos.FirstOrDefault() },
-            detalhe.Descricao, detalhe.Fotos, detalhe.Vendedor);
+        var vendedor = detalhe.Vendedor;
+        var card = new CardProduto(detalhe.Id, detalhe.Nome, detalhe.Categoria, detalhe.Preco,
+            detalhe.Disponibilidade, detalhe.Personalizavel, detalhe.Publicado,
+            detalhe.Fotos.Select(id => (Guid?)id).FirstOrDefault(),
+            vendedor.NomeFantasia, vendedor.Slug, vendedor.Cidade, vendedor.Uf, vendedor.Id, vendedor.TemFoto);
+        return new DetalheProduto(card, detalhe.Descricao, detalhe.Fotos, vendedor);
     }
 
     public Task<Produto?> BuscarDoProprietarioAsync(Guid id, string usuarioId, CancellationToken ct) =>

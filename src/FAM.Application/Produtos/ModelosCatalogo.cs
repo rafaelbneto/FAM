@@ -1,60 +1,19 @@
-using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Text.RegularExpressions;
 using FAM.Application.Lojas;
 using FAM.Domain.Entities;
 
 namespace FAM.Application.Produtos;
 
-public class DadosProduto : IValidatableObject
+public sealed record DadosProduto(string Nome, string Descricao, CategoriaProduto Categoria, decimal Preco,
+    DisponibilidadeProduto Disponibilidade, bool Personalizavel);
+
+public abstract record ReferenciaFoto
 {
-    [Required(ErrorMessage = "Informe o nome."), StringLength(150)]
-    public string Nome { get; set; } = "";
-
-    [Required(ErrorMessage = "Informe a descrição."), StringLength(3000), Display(Name = "Descrição")]
-    public string Descricao { get; set; } = "";
-
-    [Required, EnumDataType(typeof(CategoriaProduto))]
-    public CategoriaProduto? Categoria { get; set; }
-
-    [Required, Display(Name = "Preço (R$)")]
-    public string Preco { get; set; } = "";
-
-    [Required, EnumDataType(typeof(DisponibilidadeProduto))]
-    public DisponibilidadeProduto? Disponibilidade { get; set; }
-
-    public bool Personalizavel { get; set; }
-
-    public decimal? PrecoValidado()
-    {
-        var valor = Preco?.Trim() ?? "";
-        return Regex.IsMatch(valor, @"\A[0-9]{1,6}([,.][0-9]{1,2})?\z") &&
-            decimal.TryParse(valor.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture,
-                out var preco) && preco >= 0.01m
-            ? preco : null;
-    }
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (PrecoValidado() is null)
-            yield return new ValidationResult("Informe um preço entre R$ 0,01 e R$ 999.999,99, com até duas casas decimais e sem separador de milhar.", [nameof(Preco)]);
-    }
+    public sealed record Existente(Guid Id) : ReferenciaFoto;
+    public sealed record Nova(int Indice) : ReferenciaFoto;
 }
 
-public static class RotulosCatalogo
-{
-    public static string Rotulo(this CategoriaProduto categoria) => categoria switch
-    {
-        CategoriaProduto.Ceramica => "Cerâmica",
-        CategoriaProduto.Croche => "Crochê",
-        CategoriaProduto.Bordado => "Bordado",
-        CategoriaProduto.Costura => "Costura",
-        _ => "Outros"
-    };
-
-    public static string Rotulo(this DisponibilidadeProduto disponibilidade) =>
-        disponibilidade == DisponibilidadeProduto.ProntaEntrega ? "Pronta entrega" : "Sob encomenda";
-}
+public sealed record SalvarProduto(DadosProduto Dados, IReadOnlyList<ReferenciaFoto> OrdemFotos,
+    IReadOnlyList<Func<Stream>> NovasFotos, string? Versao);
 
 public sealed record LocalCatalogo(string Cidade, string Uf);
 public sealed record FiltrosCatalogo(string? Busca, CategoriaProduto? Categoria, string? Local, bool Personalizacao,
@@ -69,3 +28,5 @@ public sealed record DetalheProduto(CardProduto Produto, string Descricao, IRead
 public sealed record Vitrine(FiltrosCatalogo Filtros, IReadOnlyList<CardProduto> Produtos,
     IReadOnlyList<LocalCatalogo> Locais, int Total);
 public sealed record ProdutoEmEdicao(Guid Id, DadosProduto Dados, IReadOnlyList<Guid> Fotos, string Versao);
+
+public sealed record ProdutoNoPainel(CardProduto Card, string Versao);

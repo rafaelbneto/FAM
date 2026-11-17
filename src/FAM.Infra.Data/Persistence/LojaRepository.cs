@@ -11,12 +11,25 @@ public sealed class LojaRepository(ApplicationDbContext contexto) : ILojaReposit
         contexto.Lojas.Include(loja => loja.Endereco)
             .SingleOrDefaultAsync(loja => loja.UsuarioId == usuarioId, cancellationToken);
 
+    internal static IQueryable<LojaPublica> ProjetarPublicas(IQueryable<Loja> lojas) =>
+        lojas.Select(loja => new LojaPublica
+        {
+            Id = loja.Id,
+            NomeFantasia = loja.NomeFantasia,
+            Apresentacao = loja.Apresentacao,
+            Cidade = loja.Endereco.Cidade,
+            Uf = loja.Endereco.Uf,
+            Slug = loja.Slug,
+            WhatsApp = loja.ExibirWhatsApp ? loja.WhatsApp : null,
+            Instagram = loja.ExibirInstagram ? loja.Instagram : null,
+            EmailPublico = loja.ExibirEmail ? loja.EmailPublico : null,
+            Pinterest = loja.ExibirPinterest ? loja.Pinterest : null,
+            TemFoto = loja.FotoChave != null,
+            AceitaEncomendas = loja.AceitaEncomendas
+        });
+
     public Task<LojaPublica?> BuscarPublicaAsync(string slug, CancellationToken cancellationToken) =>
-        contexto.Lojas.Where(loja => loja.Slug == slug)
-            .Select(loja => new LojaPublica(loja.Id, loja.NomeFantasia, loja.Apresentacao, loja.Endereco.Cidade,
-                loja.Endereco.Uf, loja.ExibirWhatsApp ? loja.WhatsApp : null,
-                loja.ExibirInstagram ? loja.Instagram : null, loja.ExibirEmail ? loja.EmailPublico : null,
-                loja.ExibirPinterest ? loja.Pinterest : null, loja.FotoChave != null, loja.AceitaEncomendas))
+        ProjetarPublicas(contexto.Lojas.Where(loja => loja.Slug == slug))
             .SingleOrDefaultAsync(cancellationToken);
 
     public void Adicionar(Loja loja) => contexto.Lojas.Add(loja);

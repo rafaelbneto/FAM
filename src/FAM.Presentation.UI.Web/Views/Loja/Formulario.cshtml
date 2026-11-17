@@ -1,8 +1,8 @@
-@model FAM.Application.Lojas.PerfilLoja
+@model FormularioLoja
 @{
-    var lojaId = ViewData["LojaId"] as Guid?;
+    var lojaId = Model.Id;
     var acao = lojaId.HasValue ? "Editar" : "Criar";
-    var temFoto = ViewData["TemFoto"] is true;
+    var temFoto = Model.TemFoto;
     var fotoAtual = temFoto ? Url.Action("Foto", new { id = lojaId }) : null;
     ViewData["Title"] = lojaId.HasValue ? "Editar perfil" : "Criar perfil";
 }
@@ -18,7 +18,7 @@
             <div class="field shop-field-wide">
                 <label asp-for="NomeFantasia"></label>
                 <input asp-for="NomeFantasia" aria-describedby="nome-ajuda" />
-                <small id="nome-ajuda">O nome define o endereço do perfil público. Alterar o nome muda o link.</small>
+                <small id="nome-ajuda">O endereço do perfil é definido na criação e permanece o mesmo ao alterar o nome.</small>
                 <span asp-validation-for="NomeFantasia"></span>
             </div>
             <div class="field shop-field-wide">
@@ -78,7 +78,7 @@
                 <label asp-for="Uf">Estado (UF)</label>
                 <select asp-for="Uf" autocomplete="address-level1">
                     <option value="">Selecione a UF</option>
-                    @foreach (var uf in FAM.Application.Lojas.PerfilLoja.UnidadesFederativas)
+                    @foreach (var uf in FormularioLoja.UnidadesFederativas)
                     {
                         <option value="@uf">@uf</option>
                     }
