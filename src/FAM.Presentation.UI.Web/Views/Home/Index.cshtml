@@ -1,3 +1,6 @@
+@using FAM.Application.Produtos
+@using FAM.Domain.Entities
+@model Vitrine
 @{
     ViewData["Title"] = "Início";
 }
@@ -13,4 +16,77 @@
     </div>
     <img class="home-photo" src="~/images/produto-vaso-ceramica.png" asp-append-version="true"
          alt="Dois vasos de cerâmica artesanal sobre uma prateleira" />
+</section>
+
+<section class="profile-catalog" id="vitrine" aria-labelledby="vitrine-titulo">
+    <h2 id="vitrine-titulo">Vitrine de produtos</h2>
+    <form class="catalog-filters" asp-action="Index" asp-fragment="vitrine" method="get">
+        <div class="field">
+            <label for="busca">Buscar produto</label>
+            <input type="search" id="busca" name="busca" value="@Model.Filtros.Busca" maxlength="150" />
+        </div>
+        <div class="field">
+            <label for="categoria">Categoria</label>
+            <select id="categoria" name="categoria">
+                <option value="">Todas</option>
+                @foreach (var categoria in Enum.GetValues<CategoriaProduto>())
+                {
+                    <option value="@categoria" selected="@(categoria == Model.Filtros.Categoria)">@categoria.Rotulo()</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="local">Cidade e UF</label>
+            <select id="local" name="local">
+                <option value="">Todas</option>
+                @foreach (var local in Model.Locais)
+                {
+                    var valor = $"{local.Uf}/{local.Cidade}";
+                    <option value="@valor" selected="@(valor == Model.Filtros.Local)">@local.Cidade, @local.Uf</option>
+                }
+            </select>
+        </div>
+        <div class="catalog-filter-actions">
+            <label class="check-label">
+                <input type="checkbox" name="personalizacao" value="true" checked="@Model.Filtros.Personalizacao" /> Aceita personalização
+            </label>
+            <button class="button" type="submit">Filtrar</button>
+        </div>
+    </form>
+    <p class="field-note catalog-results">@Model.Total @(Model.Total == 1 ? "produto encontrado" : "produtos encontrados")</p>
+    @if (Model.Produtos.Count == 0)
+    {
+        <div class="catalog-empty">
+            <p>Nenhum produto encontrado.</p>
+            <a asp-action="Index" asp-fragment="vitrine">Ver vitrine sem filtros</a>
+        </div>
+    }
+    else
+    {
+        <div class="product-grid">
+            @foreach (var produto in Model.Produtos)
+            {
+                <partial name="_CardProduto" model="produto" />
+            }
+        </div>
+        var pagina = Model.Filtros.Pagina;
+        var totalPaginas = (Model.Total + FiltrosCatalogo.TamanhoPagina - 1) / FiltrosCatalogo.TamanhoPagina;
+        @if (totalPaginas > 1)
+        {
+            <nav class="shop-actions" aria-label="Paginação da vitrine">
+                @if (pagina > 1)
+                {
+                    <a class="button button-secondary" asp-action="Index" asp-fragment="vitrine" asp-route-pagina="@(pagina - 1)"
+                       asp-route-busca="@Model.Filtros.Busca" asp-route-categoria="@Model.Filtros.Categoria"
+                       asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao">Anterior</a>
+                }
+                @if (pagina < totalPaginas)
+                {
+                    <a class="button button-secondary" asp-action="Index" asp-fragment="vitrine" asp-route-pagina="@(pagina + 1)"
+                       asp-route-busca="@Model.Filtros.Busca" asp-route-categoria="@Model.Filtros.Categoria"
+                       asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao">Próxima</a>
+                }
+            </nav>
+        }
+    }
 </section>

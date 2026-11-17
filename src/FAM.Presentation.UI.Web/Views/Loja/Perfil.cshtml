@@ -1,0 +1,70 @@
+@model PerfilVendedor
+@{
+    var loja = Model.Loja;
+    ViewData["Title"] = loja.NomeFantasia;
+}
+
+<nav class="shop-breadcrumb" aria-label="Caminho">
+    <a asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Vitrine</a><span aria-hidden="true">/</span><span>Perfil</span>
+</nav>
+<section class="shop-banner" aria-labelledby="perfil-publico-titulo">
+    @if (loja.TemFoto)
+    {
+        <img class="shop-avatar" src="@Url.Action("Foto", new { id = loja.Id })" alt="" width="120" height="120" />
+    }
+    else
+    {
+        <div class="shop-mark" aria-hidden="true">
+            <img src="~/images/logo-sem-fundo.png" asp-append-version="true" alt="" width="120" height="120" />
+        </div>
+    }
+    <div>
+        <p class="shop-eyebrow">Conheça quem faz</p>
+        <h1 id="perfil-publico-titulo">@loja.NomeFantasia</h1>
+        <p class="shop-location">@loja.Cidade, @loja.Uf</p>
+        @if (!string.IsNullOrWhiteSpace(loja.Apresentacao))
+        {
+            <p class="shop-bio">@loja.Apresentacao</p>
+        }
+        @if (loja.AceitaEncomendas)
+        {
+            <p class="catalog-badges"><span class="catalog-badge catalog-badge-gold">Aceita encomendas personalizadas</span></p>
+        }
+        <div class="shop-actions">
+            @if (loja.TemContatos)
+            {
+                <a class="button" href="#contatos-atelie">Entrar em contato <span aria-hidden="true">↗</span></a>
+            }
+            <partial name="_CompartilharPerfil" model="@(Context.Request.PathBase.Add(Context.Request.Path).Value)" />
+        </div>
+    </div>
+</section>
+
+<partial name="_ContatosVendedor" model="@(new ContatosVendedor(loja))" />
+
+<section class="profile-catalog" aria-labelledby="pecas-titulo">
+    <div class="catalog-toolbar">
+        <h2 id="pecas-titulo">Produtos do vendedor</h2>
+        <span class="field-note">@Model.Produtos.Count @(Model.Produtos.Count == 1 ? "produto" : "produtos")</span>
+    </div>
+    @if (Model.Produtos.Count == 0)
+    {
+        <div class="catalog-empty">
+            <p>Este perfil ainda não tem produtos publicados.</p>
+            <div class="shop-actions"><a class="button button-secondary" asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Explorar vitrine</a></div>
+        </div>
+    }
+    else
+    {
+        <div class="product-grid">
+            @foreach (var produto in Model.Produtos)
+            {
+                <partial name="_CardProduto" model="produto" />
+            }
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/loja-perfil.js" asp-append-version="true" defer></script>
+}

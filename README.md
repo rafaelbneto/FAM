@@ -2,7 +2,7 @@
 
 O Feito à Mão é uma aplicação web para artesãos independentes apresentarem seu trabalho e para quem procura artesanato conhecer quem produz.
 
-A versão atual oferece uma página inicial e permite criar uma conta, entrar e sair. A migration inicial já define as tabelas de loja e endereço. O próximo marco é permitir que uma pessoa autenticada crie o perfil da própria loja.
+A vitrine pública permite buscar produtos, conhecer quem os produz e entrar em contato pelos canais divulgados. Em **Meu espaço**, o vendedor pode criar seu perfil e publicar, editar, pausar, reativar ou excluir seus produtos.
 
 ## Desenvolvimento local
 

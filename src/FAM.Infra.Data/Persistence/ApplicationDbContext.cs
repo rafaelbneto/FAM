@@ -10,6 +10,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
 {
     public DbSet<Loja> Lojas => Set<Loja>();
     public DbSet<Endereco> Enderecos => Set<Endereco>();
+    public DbSet<Produto> Produtos => Set<Produto>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -35,6 +36,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
             loja.Property(x => x.WhatsApp).HasMaxLength(30);
             loja.Property(x => x.Instagram).HasMaxLength(255);
             loja.Property(x => x.EmailPublico).HasMaxLength(256);
+            loja.Property(x => x.Pinterest).HasMaxLength(30);
+            loja.Property(x => x.Versao).IsRowVersion();
             loja.HasIndex(x => x.Slug).IsUnique();
 
             loja.HasOne<ApplicationUser>()
@@ -47,6 +50,25 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
                 .HasForeignKey<Endereco>(x => x.LojaId)
                 .OnDelete(DeleteBehavior.Cascade);
             loja.Navigation(x => x.Endereco).IsRequired();
+        });
+
+        builder.Entity<Produto>(produto =>
+        {
+            produto.ToTable("Produto", tabela =>
+                tabela.HasCheckConstraint("CK_Produto_Preco", "[Preco] BETWEEN 0.01 AND 999999.99"));
+            produto.Property(x => x.Nome).HasMaxLength(150);
+            produto.Property(x => x.Descricao).HasMaxLength(3000);
+            produto.Property(x => x.Preco).HasPrecision(8, 2);
+            produto.Property(x => x.Versao).IsRowVersion();
+            produto.HasOne(x => x.Loja).WithMany().HasForeignKey(x => x.LojaId).OnDelete(DeleteBehavior.Cascade);
+            produto.HasMany(x => x.Fotos).WithOne().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Cascade);
+            produto.HasIndex(x => new { x.Publicado, x.Nome });
+        });
+
+        builder.Entity<FotoProduto>(foto =>
+        {
+            foto.ToTable("FotoProduto");
+            foto.Property(x => x.Id).ValueGeneratedNever();
         });
 
         builder.Entity<Endereco>(endereco =>

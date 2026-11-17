@@ -75,11 +75,32 @@ namespace FAM.Infra.Data.Persistence.Migrations
                     b.ToTable("Endereco", (string)null);
                 });
 
+            modelBuilder.Entity("FAM.Domain.Entities.FotoProduto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProdutoId");
+
+                    b.ToTable("FotoProduto", (string)null);
+                });
+
             modelBuilder.Entity("FAM.Domain.Entities.Loja", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AceitaEncomendas")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Apresentacao")
                         .HasMaxLength(1000)
@@ -88,6 +109,18 @@ namespace FAM.Infra.Data.Persistence.Migrations
                     b.Property<string>("EmailPublico")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<bool>("ExibirEmail")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ExibirInstagram")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ExibirPinterest")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ExibirWhatsApp")
+                        .HasColumnType("bit");
 
                     b.Property<string>("FotoChave")
                         .HasMaxLength(255)
@@ -102,6 +135,10 @@ namespace FAM.Infra.Data.Persistence.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("Pinterest")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -110,6 +147,12 @@ namespace FAM.Infra.Data.Persistence.Migrations
                     b.Property<string>("UsuarioId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<string>("WhatsApp")
                         .HasMaxLength(30)
@@ -124,6 +167,59 @@ namespace FAM.Infra.Data.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Loja", (string)null);
+                });
+
+            modelBuilder.Entity("FAM.Domain.Entities.Produto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Categoria")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<int>("Disponibilidade")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("LojaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("Personalizavel")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Preco")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<bool>("Publicado")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("Versao")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId");
+
+                    b.HasIndex("Publicado", "Nome");
+
+                    b.ToTable("Produto", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Produto_Preco", "[Preco] BETWEEN 0.01 AND 999999.99");
+                        });
                 });
 
             modelBuilder.Entity("FAM.Infra.Data.Identity.ApplicationUser", b =>
@@ -351,6 +447,15 @@ namespace FAM.Infra.Data.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FAM.Domain.Entities.FotoProduto", b =>
+                {
+                    b.HasOne("FAM.Domain.Entities.Produto", null)
+                        .WithMany("Fotos")
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FAM.Domain.Entities.Loja", b =>
                 {
                     b.HasOne("FAM.Infra.Data.Identity.ApplicationUser", null)
@@ -358,6 +463,17 @@ namespace FAM.Infra.Data.Persistence.Migrations
                         .HasForeignKey("FAM.Domain.Entities.Loja", "UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FAM.Domain.Entities.Produto", b =>
+                {
+                    b.HasOne("FAM.Domain.Entities.Loja", "Loja")
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Loja");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -415,6 +531,11 @@ namespace FAM.Infra.Data.Persistence.Migrations
                 {
                     b.Navigation("Endereco")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FAM.Domain.Entities.Produto", b =>
+                {
+                    b.Navigation("Fotos");
                 });
 #pragma warning restore 612, 618
         }

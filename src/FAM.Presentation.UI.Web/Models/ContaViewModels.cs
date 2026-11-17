@@ -33,3 +33,34 @@ public sealed class LoginViewModel
     [DataType(DataType.Password)]
     public string Senha { get; set; } = string.Empty;
 }
+
+public sealed class MinhaContaViewModel
+{
+    [Required(ErrorMessage = "Informe o nome.")]
+    [StringLength(150, ErrorMessage = "O nome deve ter até 150 caracteres.")]
+    public string Nome { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Informe o e-mail.")]
+    [StringLength(256, ErrorMessage = "O e-mail deve ter até 256 caracteres.")]
+    [EmailAddress(ErrorMessage = "Informe um e-mail válido."), Display(Name = "E-mail de login")]
+    public string Email { get; set; } = string.Empty;
+
+    [DataType(DataType.Password), Display(Name = "Senha atual")]
+    public string? SenhaAtual { get; set; }
+}
+
+public sealed class AlterarSenhaViewModel
+{
+    [Required(ErrorMessage = "Informe a senha atual.")]
+    [DataType(DataType.Password), Display(Name = "Senha atual")]
+    public string SenhaAtual { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Informe a nova senha.")]
+    [DataType(DataType.Password), Display(Name = "Nova senha")]
+    public string NovaSenha { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Confirme a nova senha.")]
+    [DataType(DataType.Password), Display(Name = "Confirme a nova senha")]
+    [Compare(nameof(NovaSenha), ErrorMessage = "As senhas não coincidem.")]
+    public string ConfirmacaoSenha { get; set; } = string.Empty;
+}

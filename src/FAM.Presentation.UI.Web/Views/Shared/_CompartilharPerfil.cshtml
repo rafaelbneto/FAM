@@ -1,0 +1,9 @@
+@model string
+<button class="button button-secondary" type="button" data-share-link="@Model" hidden>Copiar link do perfil</button>
+<div class="shop-share-ui">
+    <p class="shop-share-status" data-share-status role="status"></p>
+    <div class="field shop-share-url" data-share-manual hidden>
+        <label for="link-perfil">Link do perfil</label>
+        <input id="link-perfil" type="url" data-share-value readonly />
+    </div>
+</div>

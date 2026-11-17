@@ -5,6 +5,12 @@ public sealed class Endereco
     public Endereco(string cep, string logradouro, string numero, string bairro, string cidade,
         string uf, string? complemento = null)
     {
+        Atualizar(cep, logradouro, numero, bairro, cidade, uf, complemento);
+    }
+
+    public void Atualizar(string cep, string logradouro, string numero, string bairro, string cidade,
+        string uf, string? complemento)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(cep);
         ArgumentException.ThrowIfNullOrWhiteSpace(logradouro);
         ArgumentException.ThrowIfNullOrWhiteSpace(numero);
@@ -23,11 +29,11 @@ public sealed class Endereco
 
     public Guid Id { get; private set; } = Guid.NewGuid();
     public Guid LojaId { get; private set; }
-    public string Cep { get; private set; }
-    public string Logradouro { get; private set; }
-    public string Numero { get; private set; }
+    public string Cep { get; private set; } = null!;
+    public string Logradouro { get; private set; } = null!;
+    public string Numero { get; private set; } = null!;
     public string? Complemento { get; private set; }
-    public string Bairro { get; private set; }
-    public string Cidade { get; private set; }
-    public string Uf { get; private set; }
+    public string Bairro { get; private set; } = null!;
+    public string Cidade { get; private set; } = null!;
+    public string Uf { get; private set; } = null!;
 }

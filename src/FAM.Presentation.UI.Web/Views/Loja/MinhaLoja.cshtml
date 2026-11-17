@@ -1,0 +1,82 @@
+@using FAM.Application.Produtos
+@model PainelVendedor
+@{
+    ViewData["Title"] = "Meu espaço";
+    var loja = Model.Loja;
+    var publicados = Model.Produtos.Count(p => p.Publicado);
+}
+<div class="seller-panel">
+    <header class="panel-heading">
+        <h1>Meu espaço</h1>
+        @if (loja is not null)
+        {
+            <p>@loja.Perfil.NomeFantasia · @loja.Perfil.Cidade, @loja.Perfil.Uf</p>
+        }
+    </header>
+
+    @if (TempData["LojaMensagem"] is string mensagem)
+    {
+        <p class="notice" role="status">@mensagem</p>
+    }
+    @if (loja is null)
+    {
+        <div class="catalog-empty">
+            <p>Crie seu perfil público para apresentar seu trabalho e publicar produtos.</p>
+            <div class="shop-actions"><a class="button" asp-action="Criar">Criar perfil</a></div>
+        </div>
+    }
+    else
+    {
+        <div class="shop-actions">
+            <a class="button" asp-action="Editar" asp-route-id="@loja.Id">Editar perfil</a>
+            <a class="button button-secondary" asp-action="Perfil" asp-route-slug="@loja.Slug">Ver perfil público ↗</a>
+            <partial name="_CompartilharPerfil" model="@(Url.Action("Perfil", "Loja", new { slug = loja.Slug }))" />
+        </div>
+
+        <dl class="catalog-stats">
+            <div><dt>Produtos publicados</dt><dd>@publicados</dd></div>
+            <div><dt>Produtos pausados</dt><dd>@(Model.Produtos.Count - publicados)</dd></div>
+            <div><dt>Encomendas personalizadas</dt><dd>@(loja.Perfil.AceitaEncomendas ? "Sim" : "Não")</dd></div>
+        </dl>
+
+        <section aria-labelledby="catalogo-titulo">
+            <div class="catalog-toolbar">
+                <h2 id="catalogo-titulo">Gerenciar produtos</h2>
+                <a class="button" asp-controller="Produto" asp-action="Novo">Novo produto</a>
+            </div>
+            @if (Model.Produtos.Count == 0)
+            {
+                <div class="catalog-empty"><p>Seus produtos aparecerão aqui depois da primeira publicação.</p></div>
+            }
+            else
+            {
+                <ul class="catalog-rows">
+                    @foreach (var produto in Model.Produtos)
+                    {
+                        <li>
+                            <img src="@Url.Action("Foto", "Produto", new { id = produto.FotoId })" alt="" loading="lazy" />
+                            <div>
+                                <h3>@produto.Nome</h3>
+                                <p>@produto.Categoria.Rotulo() · @produto.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</p>
+                                <span class="catalog-badge @(produto.Publicado ? "" : "catalog-badge-muted")">@(produto.Publicado ? "Publicado" : "Pausado")</span>
+                            </div>
+                            <div class="catalog-row-actions">
+                                <a class="button button-secondary" asp-controller="Produto" asp-action="Editar" asp-route-id="@produto.Id">Editar</a>
+                                <form asp-controller="Produto" asp-action="Publicacao" asp-route-id="@produto.Id" method="post">
+                                    <input name="publicado" type="hidden" value="@(!produto.Publicado ? "true" : "false")" />
+                                    <button class="button button-secondary" type="submit">@(produto.Publicado ? "Pausar" : "Reativar")</button>
+                                </form>
+                                <a class="button button-danger" asp-controller="Produto" asp-action="Excluir" asp-route-id="@produto.Id">Excluir</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        <div class="shop-actions panel-footer"><a class="button button-danger" asp-action="Excluir" asp-route-id="@loja.Id">Excluir perfil</a></div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/js/loja-perfil.js" asp-append-version="true" defer></script>
+}

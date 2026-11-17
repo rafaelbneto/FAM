@@ -1,5 +1,9 @@
 using FAM.Application.Contas;
+using FAM.Application.Imagens;
+using FAM.Application.Produtos;
+using FAM.Application.Lojas;
 using FAM.Infra.Data.Identity;
+using FAM.Infra.Data.Imagens;
 using FAM.Infra.Data.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -30,6 +34,11 @@ public static class DependencyInjection
             options.Cookie.SameSite = SameSiteMode.Lax;
         });
         services.AddScoped<IContaService, ContaService>();
+        services.AddScoped<ILojaRepository, LojaRepository>();
+        services.AddScoped<LojaService>();
+        services.AddScoped<ICatalogoRepository, CatalogoRepository>();
+        services.AddScoped<CatalogoService>();
+        services.AddSingleton<IArquivoImagens, ArquivoImagens>();
 
         return services;
     }

@@ -1,0 +1,51 @@
+@using FAM.Application.Produtos
+@model DetalheProduto
+@{
+    var produto = Model.Produto;
+    ViewData["Title"] = produto.Nome;
+}
+<nav class="shop-breadcrumb" aria-label="Caminho">
+    <a asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Vitrine</a> / <span>@produto.Categoria.Rotulo()</span>
+</nav>
+<article class="product-detail">
+    <div>
+        <img class="gallery-main" id="produto-foto" src="@Url.Action("Foto", new { id = produto.FotoId })" alt="@produto.Nome" />
+        @if (Model.Fotos.Count > 1)
+        {
+            <div class="gallery-thumbnails" aria-label="Fotos do produto">
+                @for (var i = 0; i < Model.Fotos.Count; i++)
+                {
+                    var url = Url.Action("Foto", new { id = Model.Fotos[i] });
+                    <button type="button" data-galeria-url="@url" aria-pressed="@(i == 0 ? "true" : "false")" aria-label="Ver foto @(i + 1)">
+                        <img src="@url" alt="" />
+                    </button>
+                }
+            </div>
+        }
+    </div>
+    <div class="product-detail-copy">
+        <a class="seller-link" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">@produto.Vendedor</a>
+        <h1>@produto.Nome</h1>
+        <p class="field-note">@produto.Cidade, @produto.Uf</p>
+        <div class="catalog-badges">
+            <span class="catalog-badge">@produto.Disponibilidade.Rotulo()</span>
+            @if (produto.Personalizavel)
+            {
+                <span class="catalog-badge catalog-badge-gold">Aceita personalização</span>
+            }
+        </div>
+        <strong class="product-price">@produto.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+        <p class="shop-bio">@Model.Descricao</p>
+        <div class="shop-actions">
+            @if (Model.Vendedor.TemContatos)
+            {
+                <a class="button" href="#contatos-atelie">Entrar em contato</a>
+            }
+            <a class="button button-secondary" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">Ver perfil do vendedor</a>
+        </div>
+    </div>
+</article>
+<partial name="_ContatosVendedor" model="@(new ContatosVendedor(Model.Vendedor, produto.Nome))" />
+@section Scripts {
+    <script src="~/js/produto-galeria.js" asp-append-version="true" defer></script>
+}

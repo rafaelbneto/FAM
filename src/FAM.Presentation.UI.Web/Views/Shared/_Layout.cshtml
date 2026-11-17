@@ -15,12 +15,20 @@
                 <img src="~/images/logo-sem-fundo.png" asp-append-version="true" alt="" width="48" height="48" />
                 <span>Feito <strong>à Mão</strong></span>
             </a>
-            <nav class="site-nav" aria-label="Conta">
+            <nav class="site-nav" aria-label="Navegação principal">
+                <a class="nav-link nav-vitrine" asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Vitrine</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <form asp-controller="Conta" asp-action="Sair" method="post">
-                        <button class="button button-secondary" type="submit">Sair</button>
-                    </form>
+                    <details class="user-menu">
+                        <summary class="button button-secondary">Menu do usuário</summary>
+                        <div class="user-menu-items">
+                            <a class="nav-link" asp-controller="Conta" asp-action="MinhaConta">Minha conta</a>
+                            <a class="nav-link" asp-route="MeuEspaco">Meu espaço</a>
+                            <form asp-controller="Conta" asp-action="Sair" method="post">
+                                <button class="button button-secondary" type="submit">Sair</button>
+                            </form>
+                        </div>
+                    </details>
                 }
                 else
                 {

@@ -9,16 +9,23 @@ public sealed class Loja
         string? instagram = null, string? emailPublico = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(usuarioId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(nomeFantasia);
-        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
         ArgumentNullException.ThrowIfNull(endereco);
 
         UsuarioId = usuarioId;
+        Endereco = endereco;
+        FotoChave = fotoChave;
+        AtualizarPerfil(nomeFantasia, slug, apresentacao, whatsApp, instagram, emailPublico);
+    }
+
+    public void AtualizarPerfil(string nomeFantasia, string slug, string? apresentacao,
+        string? whatsApp, string? instagram, string? emailPublico)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nomeFantasia);
+        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+
         NomeFantasia = nomeFantasia.Trim();
         Slug = slug.Trim().ToLowerInvariant();
-        Endereco = endereco;
         Apresentacao = apresentacao;
-        FotoChave = fotoChave;
         WhatsApp = whatsApp;
         Instagram = instagram;
         EmailPublico = emailPublico;
@@ -33,5 +40,25 @@ public sealed class Loja
     public string? WhatsApp { get; private set; }
     public string? Instagram { get; private set; }
     public string? EmailPublico { get; private set; }
+    public string? Pinterest { get; private set; }
+    public bool AceitaEncomendas { get; private set; }
+    public bool ExibirWhatsApp { get; private set; }
+    public bool ExibirInstagram { get; private set; }
+    public bool ExibirEmail { get; private set; }
+    public bool ExibirPinterest { get; private set; }
+    public byte[] Versao { get; private set; } = [];
     public Endereco Endereco { get; private set; } = null!;
+
+    public void AtualizarDivulgacao(string? pinterest, bool aceitaEncomendas, bool exibirWhatsApp,
+        bool exibirInstagram, bool exibirEmail, bool exibirPinterest)
+    {
+        Pinterest = pinterest;
+        AceitaEncomendas = aceitaEncomendas;
+        ExibirWhatsApp = exibirWhatsApp;
+        ExibirInstagram = exibirInstagram;
+        ExibirEmail = exibirEmail;
+        ExibirPinterest = exibirPinterest;
+    }
+
+    public void DefinirFoto(string? chave) => FotoChave = chave;
 }
