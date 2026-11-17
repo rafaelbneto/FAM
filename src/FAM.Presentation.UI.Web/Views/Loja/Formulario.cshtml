@@ -1,0 +1,128 @@
+@model FAM.Application.Lojas.PerfilLoja
+@{
+    var lojaId = ViewData["LojaId"] as Guid?;
+    var acao = lojaId.HasValue ? "Editar" : "Criar";
+    var temFoto = ViewData["TemFoto"] is true;
+    var fotoAtual = temFoto ? Url.Action("Foto", new { id = lojaId }) : null;
+    ViewData["Title"] = lojaId.HasValue ? "Editar perfil" : "Criar perfil";
+}
+
+<section class="shop-panel" aria-labelledby="perfil-titulo">
+    <nav class="shop-breadcrumb" aria-label="Caminho"><a asp-route="MeuEspaco">Meu espaço</a> / @ViewData["Title"]</nav>
+    <h1 id="perfil-titulo">@ViewData["Title"]</h1>
+    <form class="auth-form" asp-action="@acao" asp-route-id="@lojaId" method="post" enctype="multipart/form-data">
+        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+        <input asp-for="Versao" type="hidden" />
+        <fieldset class="shop-fields">
+            <legend>Seu perfil</legend>
+            <div class="field shop-field-wide">
+                <label asp-for="NomeFantasia"></label>
+                <input asp-for="NomeFantasia" aria-describedby="nome-ajuda" />
+                <small id="nome-ajuda">O nome define o endereço do perfil público. Alterar o nome muda o link.</small>
+                <span asp-validation-for="NomeFantasia"></span>
+            </div>
+            <div class="field shop-field-wide">
+                <label asp-for="Apresentacao"></label>
+                <textarea asp-for="Apresentacao" rows="5"></textarea>
+                <span asp-validation-for="Apresentacao"></span>
+            </div>
+            <div class="field shop-field-wide">
+                <label for="fotoPerfil">Foto do perfil</label>
+                <input id="fotoPerfil" name="fotoPerfil" type="file" accept="image/jpeg,image/png" aria-describedby="foto-perfil-ajuda" />
+                <small id="foto-perfil-ajuda">JPG ou PNG de até 5 MB.</small>
+                <img class="shop-avatar perfil-previa" data-perfil-previa="@fotoAtual" src="@fotoAtual"
+                     alt="Prévia da foto de perfil" width="94" height="94" hidden="@(!temFoto)" />
+                @if (temFoto)
+                {
+                    <label class="check-label"><input id="removerFoto" name="removerFoto" type="checkbox" value="true" /> Remover a foto atual</label>
+                }
+            </div>
+            <label class="check-label shop-field-wide"><input asp-for="AceitaEncomendas" /> Aceito encomendas personalizadas</label>
+        </fieldset>
+        <fieldset class="shop-fields" aria-describedby="endereco-ajuda">
+            <legend>Endereço</legend>
+            <p class="shop-field-wide field-note" id="endereco-ajuda">Apenas a cidade e a UF aparecem no perfil público.</p>
+            <div class="field">
+                <label asp-for="Cep">CEP</label>
+                <input asp-for="Cep" autocomplete="postal-code" inputmode="numeric" maxlength="9"
+                       aria-describedby="cep-status" data-cep-url="@Url.Action("ConsultarCep", "Loja")" />
+                <small id="cep-status" role="status"></small>
+                <span asp-validation-for="Cep"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Logradouro"></label>
+                <input asp-for="Logradouro" autocomplete="address-line1" />
+                <span asp-validation-for="Logradouro"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Numero"></label>
+                <input asp-for="Numero" />
+                <span asp-validation-for="Numero"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Complemento"></label>
+                <input asp-for="Complemento" autocomplete="address-line2" />
+                <span asp-validation-for="Complemento"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Bairro"></label>
+                <input asp-for="Bairro" />
+                <span asp-validation-for="Bairro"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Cidade"></label>
+                <input asp-for="Cidade" autocomplete="address-level2" />
+                <span asp-validation-for="Cidade"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Uf">Estado (UF)</label>
+                <select asp-for="Uf" autocomplete="address-level1">
+                    <option value="">Selecione a UF</option>
+                    @foreach (var uf in FAM.Application.Lojas.PerfilLoja.UnidadesFederativas)
+                    {
+                        <option value="@uf">@uf</option>
+                    }
+                </select>
+                <span asp-validation-for="Uf"></span>
+            </div>
+        </fieldset>
+        <fieldset class="shop-fields" aria-describedby="contatos-ajuda">
+            <legend>Contatos e redes</legend>
+            <p class="shop-field-wide field-note" id="contatos-ajuda">Marque os canais que você quer mostrar no perfil público.</p>
+            <div class="field">
+                <label asp-for="WhatsApp"></label>
+                <input asp-for="WhatsApp" type="tel" aria-describedby="whatsapp-ajuda" />
+                <small id="whatsapp-ajuda">Inclua código do país e DDD.</small>
+                <span asp-validation-for="WhatsApp"></span>
+                <label class="check-label"><input asp-for="ExibirWhatsApp" /> Exibir WhatsApp</label>
+            </div>
+            <div class="field">
+                <label asp-for="Instagram"></label>
+                <input asp-for="Instagram" placeholder="@@seuatelie" maxlength="31" />
+                <span asp-validation-for="Instagram"></span>
+                <label class="check-label"><input asp-for="ExibirInstagram" /> Exibir Instagram</label>
+            </div>
+            <div class="field">
+                <label asp-for="EmailPublico"></label>
+                <input asp-for="EmailPublico" type="email" />
+                <span asp-validation-for="EmailPublico"></span>
+                <label class="check-label"><input asp-for="ExibirEmail" /> Exibir e-mail</label>
+            </div>
+            <div class="field">
+                <label asp-for="Pinterest"></label>
+                <input asp-for="Pinterest" placeholder="@@seuperfil" maxlength="31" />
+                <span asp-validation-for="Pinterest"></span>
+                <label class="check-label"><input asp-for="ExibirPinterest" /> Exibir Pinterest</label>
+            </div>
+        </fieldset>
+        <div class="shop-actions">
+            <button class="button" type="submit">@(lojaId.HasValue ? "Salvar perfil" : "Criar e publicar perfil")</button>
+            <a class="button button-secondary" asp-route="MeuEspaco">Cancelar</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/loja-cep.js" asp-append-version="true" defer></script>
+    <script src="~/js/perfil-foto.js" asp-append-version="true" defer></script>
+}

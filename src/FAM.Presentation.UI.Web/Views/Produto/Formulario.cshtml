@@ -1,0 +1,78 @@
+@using FAM.Application.Produtos
+@using FAM.Domain.Entities
+@model FormularioProduto
+@{
+    var acao = Model.Id.HasValue ? "Editar" : "Novo";
+    ViewData["Title"] = Model.Id.HasValue ? "Editar produto" : "Novo produto";
+}
+<nav class="shop-breadcrumb" aria-label="Caminho"><a asp-route="MeuEspaco">Meu espaço</a> / @ViewData["Title"]</nav>
+<section class="shop-panel">
+    <h1>@ViewData["Title"]</h1>
+    <form class="auth-form" asp-action="@acao" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" data-fotos-form>
+        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+        <input asp-for="Versao" type="hidden" />
+        <input name="OrdemFotos" type="hidden" value="@string.Join(",", Model.FotosAtuais.Select(id => id.ToString("N")))" />
+        <fieldset class="shop-fields">
+            <legend>Informações da peça</legend>
+            <div class="field shop-field-wide">
+                <label asp-for="Nome"></label><input asp-for="Nome" maxlength="150" /><span asp-validation-for="Nome"></span>
+            </div>
+            <div class="field shop-field-wide">
+                <label asp-for="Descricao"></label><textarea asp-for="Descricao" rows="5" maxlength="3000"></textarea>
+                <span asp-validation-for="Descricao"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Categoria"></label>
+                <select asp-for="Categoria">
+                    <option value="">Selecione</option>
+                    @foreach (var categoria in Enum.GetValues<CategoriaProduto>())
+                    {
+                        <option value="@categoria">@categoria.Rotulo()</option>
+                    }
+                </select>
+                <span asp-validation-for="Categoria"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Preco"></label><input asp-for="Preco" inputmode="decimal" placeholder="0,00" maxlength="9" />
+                <span asp-validation-for="Preco"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Disponibilidade"></label>
+                <select asp-for="Disponibilidade">
+                    <option value="">Selecione</option>
+                    @foreach (var disponibilidade in Enum.GetValues<DisponibilidadeProduto>())
+                    {
+                        <option value="@disponibilidade">@disponibilidade.Rotulo()</option>
+                    }
+                </select>
+                <span asp-validation-for="Disponibilidade"></span>
+            </div>
+            <label class="check-label"><input asp-for="Personalizavel" /> Esta peça aceita personalização</label>
+        </fieldset>
+        <fieldset class="shop-fields">
+            <legend>Fotos da peça</legend>
+            <div class="field shop-field-wide">
+                <label asp-for="Arquivos">Adicionar fotos</label>
+                <input asp-for="Arquivos" type="file" multiple accept="image/jpeg,image/png" aria-describedby="fotos-ajuda" />
+                <small id="fotos-ajuda">De 1 a 5 fotos JPG ou PNG, até 5 MB cada. A primeira será a capa.</small>
+                <span asp-validation-for="Arquivos"></span>
+                <p data-fotos-status role="status"></p>
+                <ul class="photo-editor" data-fotos-lista>
+                    @foreach (var id in Model.FotosAtuais)
+                    {
+                        <li data-foto-id="@id.ToString("N")">
+                            <img src="@Url.Action("Foto", "Produto", new { id })" alt="Foto do produto" />
+                        </li>
+                    }
+                </ul>
+            </div>
+        </fieldset>
+        <div class="shop-actions">
+            <button class="button" type="submit">@(Model.Id.HasValue ? "Salvar produto" : "Publicar produto")</button>
+            <a class="button button-secondary" asp-route="MeuEspaco">Cancelar</a>
+        </div>
+    </form>
+</section>
+@section Scripts {
+    <script src="~/js/produto-fotos.js" asp-append-version="true" defer></script>
+}

@@ -1,0 +1,32 @@
+@model CadastroViewModel
+@{
+    ViewData["Title"] = "Criar conta";
+}
+
+<section class="auth-card" aria-labelledby="auth-title">
+    <h1 id="auth-title">Crie sua conta</h1>
+
+    <form class="auth-form" asp-controller="Conta" asp-action="Cadastro" method="post">
+        <input asp-for="ReturnUrl" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+        <div class="field">
+            <label asp-for="Nome">Nome</label>
+            <input asp-for="Nome" autocomplete="name" maxlength="150" required aria-describedby="nome-error" />
+            <span asp-validation-for="Nome" id="nome-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Email">E-mail</label>
+            <input asp-for="Email" type="email" autocomplete="username" maxlength="256" required aria-describedby="email-error" />
+            <span asp-validation-for="Email" id="email-error"></span>
+        </div>
+        <div class="field">
+            <label asp-for="Senha">Senha</label>
+            <input asp-for="Senha" type="password" autocomplete="new-password" required aria-describedby="senha-hint senha-error" />
+            <small id="senha-hint">Use pelo menos 6 caracteres, com maiúscula, minúscula, número e símbolo.</small>
+            <span asp-validation-for="Senha" id="senha-error"></span>
+        </div>
+        <button class="button" type="submit">Criar conta</button>
+    </form>
+
+    <p class="auth-switch">Já tem conta? <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">Entrar</a></p>
+</section>

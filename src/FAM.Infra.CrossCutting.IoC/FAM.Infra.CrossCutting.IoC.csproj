@@ -6,8 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FAM.Application/FAM.Application.csproj" />
-    <ProjectReference Include="../FAM.Domain/FAM.Domain.csproj" />
     <ProjectReference Include="../FAM.Infra.Data/FAM.Infra.Data.csproj" />
-    <ProjectReference Include="../FAM.Infra.CrossCutting.Bus/FAM.Infra.CrossCutting.Bus.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,48 @@
+@model ContatosVendedor
+@{
+    var mensagem = Model.Produto is { } produto
+        ? $"Olá, {Model.Loja.NomeFantasia}! Vi “{produto}” no Feito à Mão e gostaria de saber mais."
+        : $"Olá, {Model.Loja.NomeFantasia}! Conheci seu perfil no Feito à Mão e gostaria de saber mais sobre seu trabalho.";
+    var texto = Uri.EscapeDataString(mensagem);
+}
+@if (Model.Loja.TemContatos)
+{
+    <section class="shop-contacts" id="contatos-atelie" aria-labelledby="contato-titulo">
+        <h2 id="contato-titulo">Contato e redes do vendedor</h2>
+        <div class="shop-contact-grid">
+            @if (Model.Loja.WhatsApp is { } whatsApp)
+            {
+                <a class="shop-contact" href="@($"https://wa.me/{Uri.EscapeDataString(whatsApp)}?text={texto}")">
+                    <span>Telefone / WhatsApp</span>
+                    <strong>+@whatsApp</strong>
+                    <small>Abrir WhatsApp <span aria-hidden="true">↗</span></small>
+                </a>
+            }
+            @if (Model.Loja.Instagram is { } instagram)
+            {
+                <a class="shop-contact" href="@($"https://www.instagram.com/{Uri.EscapeDataString(instagram)}/")">
+                    <span>Instagram</span>
+                    <strong>@@@instagram</strong>
+                    <small>Abrir Instagram <span aria-hidden="true">↗</span></small>
+                </a>
+            }
+            @if (Model.Loja.EmailPublico is { } email)
+            {
+                var endereco = Uri.EscapeDataString(email).Replace("%40", "@", StringComparison.Ordinal);
+                <a class="shop-contact" href="@($"mailto:{endereco}?subject=Contato%20pelo%20Feito%20%C3%A0%20M%C3%A3o&body={texto}")">
+                    <span>E-mail</span>
+                    <strong>@email</strong>
+                    <small>Enviar e-mail <span aria-hidden="true">↗</span></small>
+                </a>
+            }
+            @if (Model.Loja.Pinterest is { } pinterest)
+            {
+                <a class="shop-contact" href="@($"https://www.pinterest.com/{Uri.EscapeDataString(pinterest)}/")">
+                    <span>Pinterest</span>
+                    <strong>@@@pinterest</strong>
+                    <small>Abrir Pinterest <span aria-hidden="true">↗</span></small>
+                </a>
+            }
+        </div>
+    </section>
+}

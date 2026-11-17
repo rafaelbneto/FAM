@@ -1,0 +1,28 @@
+@model AlterarSenhaViewModel
+@{
+    ViewData["Title"] = "Alterar senha";
+}
+
+<section class="auth-card" aria-labelledby="senha-titulo">
+    <h1 id="senha-titulo">Alterar senha</h1>
+    <form class="auth-form" asp-action="AlterarSenha" method="post">
+        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+        <div class="field">
+            <label asp-for="SenhaAtual"></label>
+            <input asp-for="SenhaAtual" autocomplete="current-password" />
+            <span asp-validation-for="SenhaAtual"></span>
+        </div>
+        <div class="field">
+            <label asp-for="NovaSenha"></label>
+            <input asp-for="NovaSenha" autocomplete="new-password" />
+            <span asp-validation-for="NovaSenha"></span>
+        </div>
+        <div class="field">
+            <label asp-for="ConfirmacaoSenha"></label>
+            <input asp-for="ConfirmacaoSenha" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmacaoSenha"></span>
+        </div>
+        <button class="button" type="submit">Salvar senha</button>
+    </form>
+    <p class="auth-switch"><a asp-action="MinhaConta">Voltar para minha conta</a></p>
+</section>
