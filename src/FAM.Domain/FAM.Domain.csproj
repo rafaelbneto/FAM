@@ -6,7 +6,4 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="../FAM.Domain.Core/FAM.Domain.Core.csproj" />
-  </ItemGroup>
 </Project>

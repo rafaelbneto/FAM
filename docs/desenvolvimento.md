@@ -1,46 +1,66 @@
-# Desenvolvimento local do FAM
+# Desenvolvimento do FAM
 
-O FAM usa .NET 10 e ASP.NET Core MVC. A solução contém a base para definir as entidades antes de implementar os fluxos de negócio.
+## Estágio atual
 
-## Projetos
+A aplicação tem página inicial, cadastro, login e logout com ASP.NET Core Identity. O contexto EF Core inclui `Loja` e `Endereco`, e a migration `InitialDomain` já está versionada. O próximo incremento é o formulário autenticado de criação do perfil da loja. A solução ainda não inclui uma suíte de testes automatizados nem um pipeline de CI.
 
-| Projeto | Responsabilidade | Referências diretas na solução |
-| --- | --- | --- |
-| FAM.Domain.Core | Contratos de commands e do mediador | Nenhuma |
-| FAM.Domain | Entidades, regras, commands concretos e handlers | Domain.Core |
-| FAM.Application | Serviços de aplicação, DTOs e perfis do AutoMapper | Domain.Core, Domain |
-| FAM.Infra.Data | Contexto EF Core, configurações de entidades e migrations | Domain |
-| FAM.Infra.CrossCutting.Bus | Envio de commands em memória via MediatR | Domain.Core |
-| FAM.Infra.CrossCutting.IoC | Composição e registro de serviços | Application, Domain, Infra.Data, Infra.CrossCutting.Bus |
-| FAM.Presentation.UI.Web | Host MVC, controllers e views | Application, Infra.CrossCutting.IoC |
+## Pré-requisitos
 
-Defina as entidades em Domain e mapeie a persistência em Infra.Data. Para cada fluxo de escrita, implemente um command derivado de `Command` e um `IRequestHandler<TCommand, ValidationResult>` em Domain. Envie o command por `IMediatorHandler.SendCommandAsync` e propague o token de cancelamento. Defina os perfis do AutoMapper em Application. O registro central descobre handlers e perfis pelos assemblies dos respectivos projetos.
+- Windows com SQL Server Express LocalDB para usar a configuração padrão de desenvolvimento.
+- SDK .NET 10 estável. O `global.json` seleciona uma versão instalada da linha 10.0 a partir de 10.0.100.
+- Acesso ao NuGet para restaurar pacotes e a ferramenta local `dotnet-ef`.
 
-## Executar
+## Executar localmente
 
-Na raiz, com o SDK .NET 10 e acesso ao NuGet:
+Execute na raiz do repositório, em PowerShell.
 
 ```powershell
+dotnet --version
 dotnet tool restore
 dotnet restore FAM.slnx
 dotnet build FAM.slnx --no-restore
+SqlLocalDB start MSSQLLocalDB
+dotnet ef database update --project src/FAM.Infra.Data --startup-project src/FAM.Presentation.UI.Web --context ApplicationDbContext -- --environment Development
+dotnet dev-certs https --trust
 dotnet run --project src/FAM.Presentation.UI.Web --launch-profile https
 ```
 
-Abra https://localhost:7193. Se necessário, confie no certificado local com `dotnet dev-certs https --trust`. A página inicial funciona sem acessar o banco.
+Abra [https://localhost:7193](https://localhost:7193). Confira a página inicial, crie uma conta de teste, entre e saia. O perfil HTTPS permite testar o cookie seguro usado na autenticação.
 
-MediatR 12.5.0 usa Apache-2.0 e FluentValidation 12.2.0 usa Apache-2.0. O AutoMapper 16.2.0 usa o licenciamento da Lucky Penny Software. Consulte os termos do fornecedor para escolher a licença aplicável e forneça a chave via `AutoMapper__LicenseKey` ou outro provedor de configuração. Sem chave, o AutoMapper registra um aviso em tempo de execução. Mantenha a chave fora do Git.
+Em `Development`, a configuração padrão usa a instância `MSSQLLocalDB` e o banco `FAM_Development_V2`. O banco legado `FAM_Development` fica separado. Em outros ambientes, forneça a conexão por configuração, por exemplo pela variável `ConnectionStrings__DefaultConnection`. Mantenha credenciais fora do Git. A aplicação exige uma conexão configurada para iniciar e as migrations são aplicadas explicitamente pelo comando de atualização.
 
-## Persistência
+## Arquitetura
 
-Em Development, a conexão aponta para o SQL Server Express LocalDB na instância `MSSQLLocalDB`, com o banco `FAM_Development_V2`. O banco legado `FAM_Development` fica separado. Em outros ambientes, forneça a conexão por configuração, por exemplo com a variável `ConnectionStrings__DefaultConnection`. A inicialização exige esse valor.
+| Projeto | Responsabilidade |
+| --- | --- |
+| `FAM.Presentation.UI.Web` | Host MVC, controllers, view models, views e arquivos estáticos. |
+| `FAM.Application` | Contratos e coordenação dos casos de uso, como o contrato `IContaService`. |
+| `FAM.Domain` | Entidades e regras de negócio, incluindo `Loja` e `Endereco`. |
+| `FAM.Infra.Data` | Persistência com EF Core, migrations e implementação do serviço de conta com Identity. |
+| `FAM.Infra.CrossCutting.IoC` | Composição das dependências e configuração de EF Core e Identity. |
 
-O contexto começa vazio e a aplicação não aplica migrations na inicialização. Depois de definir as primeiras entidades, prepare o LocalDB e execute:
+Use serviços de aplicação para coordenar casos de uso. Controllers tratam entrada e resposta HTTP. Entidades protegem as regras de negócio. Implementações de persistência ficam em `Infra.Data`, que referencia `Application` para implementar seus contratos. Faça projeções explícitas para DTOs e view models.
+
+Ao implementar o perfil da loja, obtenha o proprietário da sessão autenticada, valide os dados de acordo com as regras de domínio e os limites do banco e grave loja e endereço juntos. Trate colisões de slug e tentativas concorrentes de criar uma segunda loja para a mesma conta.
+
+## Migrations
+
+Use a ferramenta local do manifesto. Gere uma migration quando o modelo persistido mudar, usando um nome que descreva a alteração. Versione a migration, o designer e o snapshot juntos.
 
 ```powershell
-SqlLocalDB start MSSQLLocalDB
-dotnet ef migrations add InitialDomain --project src/FAM.Infra.Data --startup-project src/FAM.Presentation.UI.Web --context ApplicationDbContext --output-dir Persistence/Migrations -- --environment Development
-dotnet ef database update --project src/FAM.Infra.Data --startup-project src/FAM.Presentation.UI.Web --context ApplicationDbContext -- --environment Development
+dotnet ef migrations add NomeDaAlteracao --project src/FAM.Infra.Data --startup-project src/FAM.Presentation.UI.Web --context ApplicationDbContext --output-dir Persistence/Migrations -- --environment Development
+dotnet ef migrations has-pending-model-changes --project src/FAM.Infra.Data --startup-project src/FAM.Presentation.UI.Web --context ApplicationDbContext -- --environment Development
 ```
 
-Versione a migration, o designer e o snapshot juntos.
+Antes de rodar `database update`, confira o ambiente e o banco de destino. Valide migrations em um banco de desenvolvimento descartável.
+
+## Commits, branches e PRs
+
+Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/pt-br/v1.0.0/). Escreva uma descrição curta em português, com escopo opcional. Use `feat` para funcionalidades, `fix` para correções, `refactor` para mudanças internas, `docs` para documentação e tipos como `build`, `test` e `ci` quando corresponderem à mudança.
+
+```text
+docs: atualiza guia de desenvolvimento
+refactor(arquitetura): remove mediação sem uso
+```
+
+Crie a branch de trabalho a partir de `homolog` atualizada. Use `<tipo>/<descricao-em-kebab-case>`, por exemplo `refactor/prepara-base-do-perfil`. Abra o PR de trabalho para `homolog`, descreva as mudanças e informe as verificações realizadas. Promova o código de `homolog` para `master` via PR.

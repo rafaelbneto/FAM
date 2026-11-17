@@ -1,8 +1,4 @@
-using FAM.Application;
 using FAM.Application.Contas;
-using FAM.Domain;
-using FAM.Domain.Core.Mediator;
-using FAM.Infra.CrossCutting.Bus;
 using FAM.Infra.Data.Identity;
 using FAM.Infra.Data.Persistence;
 using Microsoft.AspNetCore.Http;
@@ -34,10 +30,6 @@ public static class DependencyInjection
             options.Cookie.SameSite = SameSiteMode.Lax;
         });
         services.AddScoped<IContaService, ContaService>();
-        services.AddMediatR(options => options.RegisterServicesFromAssembly(typeof(DomainAssemblyMarker).Assembly));
-        services.AddScoped<IMediatorHandler, InMemoryBus>();
-        services.AddAutoMapper(options => options.LicenseKey = configuration["AutoMapper:LicenseKey"],
-            typeof(ApplicationAssemblyMarker));
 
         return services;
     }
