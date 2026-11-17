@@ -1,9 +1,9 @@
-using FAM.Infrastructure;
+using FAM.Infra.CrossCutting.IoC;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddFam(builder.Configuration);
 
 var app = builder.Build();
 
@@ -15,9 +15,6 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRouting();
-
-app.UseAuthentication();
-app.UseAuthorization();
 
 app.MapStaticAssets();
 
