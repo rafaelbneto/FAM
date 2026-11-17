@@ -24,6 +24,8 @@ public sealed class ArquivoImagens : IArquivoImagens
             throw new InvalidOperationException("Configure Imagens:Pasta fora da raiz pública.");
     }
 
+    internal string Pasta => pasta;
+
     public async Task<Guid> SalvarAsync(Stream imagem, CancellationToken cancellationToken)
     {
         using var dados = new MemoryStream();

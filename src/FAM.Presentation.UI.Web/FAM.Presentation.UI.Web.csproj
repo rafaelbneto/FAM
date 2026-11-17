@@ -10,9 +10,5 @@
     <ProjectReference Include="../FAM.Application/FAM.Application.csproj" />
     <ProjectReference Include="../FAM.Infra.CrossCutting.IoC/FAM.Infra.CrossCutting.IoC.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="11.0.0">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
   </ItemGroup>
 </Project>
