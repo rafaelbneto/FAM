@@ -41,9 +41,11 @@ Em `Development`, a configuração padrão usa a instância `MSSQLLocalDB` e o b
 | `FAM.Infra.Data` | Persistência com EF Core, migrations e implementação do serviço de conta com Identity. |
 | `FAM.Infra.CrossCutting.IoC` | Composição das dependências e configuração de EF Core e Identity. |
 
-Use serviços de aplicação para coordenar casos de uso. Controllers tratam entrada e resposta HTTP. Entidades protegem as regras de negócio. Implementações de persistência ficam em `Infra.Data`, que referencia `Application` para implementar seus contratos. Faça projeções explícitas para DTOs e view models.
+Use serviços de aplicação para coordenar casos de uso. Controllers tratam entrada e resposta HTTP. Entidades protegem as regras de negócio. Implementações de persistência ficam em `Infra.Data`, que referencia `Application` para implementar seus contratos. Faça projeções explícitas para DTOs e view models. A Web interpreta o formulário e monta comandos tipados. O domínio valida os dados do produto, protege a galeria e impede a divulgação de contatos vazios. A infraestrutura traduz as respostas do ViaCEP e concentra os mapeamentos do EF Core por entidade.
 
-O perfil público está em `/lojas/{slug}`. Exibe cidade, UF e os contatos marcados para divulgação. O endereço completo fica na área autenticada. A conta pode ter um perfil por vez. Alterar o nome de exibição gera outro slug. Excluir o perfil também remove endereço, produtos e fotos.
+Edição e exclusão de perfil ou produto, assim como publicação e pausa de produto, exigem a versão exibida na tela. Se outra sessão gravar primeiro, o painel mostra um aviso para o vendedor conferir o estado atual antes de repetir a ação.
+
+O perfil público está em `/lojas/{slug}`. Exibe cidade, UF e os contatos marcados para divulgação. O endereço completo fica na área autenticada. A conta pode ter um perfil por vez. O slug é definido na criação. Alterar o nome de exibição preserva o link público. Excluir o perfil também remove endereço, produtos e fotos.
 
 Ao digitar um CEP completo no formulário da loja, o servidor consulta o [ViaCEP](https://viacep.com.br/) por HTTPS. A consulta exige acesso de saída a esse domínio. O lojista pode corrigir os campos sugeridos ou preencher o endereço manualmente em caso de indisponibilidade.
 
@@ -51,11 +53,29 @@ Ao digitar um CEP completo no formulário da loja, o servidor consulta o [ViaCEP
 
 O aplicativo usa `App_Data/imagens` dentro do diretório de conteúdo por padrão. Em produção, configure `Imagens__Pasta` com o caminho absoluto de um volume persistente fora de `wwwroot`. Dê permissão de leitura e escrita à identidade do aplicativo e inclua esse volume no backup junto com o SQL Server. Se houver várias instâncias do aplicativo, elas precisam acessar os mesmos arquivos.
 
-O servidor aceita JPG ou PNG de até 5 MB e 32 megapixels, redimensiona para até 1.200 px no lado maior e grava JPEG. O banco guarda as referências. Em caso de erro de limpeza de um arquivo excluído, consulte o log antes de remover arquivos do volume manualmente.
+O servidor aceita JPG ou PNG de até 5 MB, 32 megapixels e 12.000 pixels em cada eixo, redimensiona para até 1.200 px no lado maior e grava JPEG. O banco guarda as referências. As fotos de produtos pausados permanecem acessíveis ao proprietário autenticado.
+
+### Reconciliação de imagens
+
+Pare todas as instâncias e processos que escrevem no mesmo banco ou volume de fotos. Confirme que o banco e a pasta configurados pertencem ao ambiente esperado. Faça backup do banco e das fotos antes de aplicar. Se precisar restaurar, use uma cópia do banco e do volume do mesmo ponto de recuperação.
+
+Na raiz da solução, simule a operação com o comando abaixo. Troque `Development` pelo ambiente que deseja reconciliar.
+
+```powershell
+dotnet run --project src/FAM.Presentation.UI.Web --no-launch-profile -- reconciliar-imagens --environment Development
+```
+
+O comando usa a mesma configuração de banco e de imagens da aplicação e termina sem iniciar o servidor HTTP. Ele lista apenas JPEGs no diretório principal que tenham nome no formato `<guid:N>.jpg`, pelo menos 24 horas desde a última modificação e nenhuma referência de perfil ou produto, incluindo produtos pausados. Confira o ambiente, a pasta e a lista. Com as instâncias ainda paradas, rode novamente com `--aplicar` para recalcular e excluir os candidatos.
+
+```powershell
+dotnet run --project src/FAM.Presentation.UI.Web --no-launch-profile -- reconciliar-imagens --environment Development --aplicar
+```
+
+Se a leitura das referências falhar, o comando encerra antes de remover arquivos. Falhas de listagem ou exclusão retornam código diferente de zero.
 
 ## Migrations
 
-Use a ferramenta local do manifesto. Gere uma migration quando o modelo persistido mudar, usando um nome que descreva a alteração. Versione a migration, o designer e o snapshot juntos.
+Use a CLI `dotnet ef` pelo manifesto local, preparado com `dotnet tool restore`. Gere uma migration quando o modelo persistido mudar, usando um nome que descreva a alteração. Versione a migration, o designer e o snapshot juntos.
 
 ```powershell
 dotnet ef migrations add NomeDaAlteracao --project src/FAM.Infra.Data --startup-project src/FAM.Presentation.UI.Web --context ApplicationDbContext --output-dir Persistence/Migrations -- --environment Development

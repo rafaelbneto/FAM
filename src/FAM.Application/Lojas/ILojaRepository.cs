@@ -19,5 +19,6 @@ public enum ResultadoLoja
     NaoEncontrada,
     LojaExistente,
     SlugEmUso,
+    DadosInvalidos,
     AlteracaoConcorrente
 }

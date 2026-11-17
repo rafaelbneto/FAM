@@ -7,6 +7,7 @@
     <h1 id="excluir-produto">Excluir produto</h1>
     <p><strong>@Model.Dados.Nome</strong> e suas fotos serão removidos definitivamente.</p>
     <form class="shop-actions" asp-action="ConfirmarExclusao" asp-route-id="@Model.Id" method="post">
+        <input name="versao" type="hidden" value="@Model.Versao" />
         <a class="button button-secondary" asp-route="MeuEspaco">Cancelar</a>
         <button class="button button-danger" type="submit">Excluir definitivamente</button>
     </form>

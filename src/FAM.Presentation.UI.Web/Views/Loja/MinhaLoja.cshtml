@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Meu espaço";
     var loja = Model.Loja;
-    var publicados = Model.Produtos.Count(p => p.Publicado);
+    var publicados = Model.Produtos.Count(p => p.Card.Publicado);
 }
 <div class="seller-panel">
     <header class="panel-heading">
@@ -51,8 +51,9 @@
             else
             {
                 <ul class="catalog-rows">
-                    @foreach (var produto in Model.Produtos)
+                    @foreach (var item in Model.Produtos)
                     {
+                        var produto = item.Card;
                         <li>
                             <img src="@Url.Action("Foto", "Produto", new { id = produto.FotoId })" alt="" loading="lazy" />
                             <div>
@@ -63,6 +64,7 @@
                             <div class="catalog-row-actions">
                                 <a class="button button-secondary" asp-controller="Produto" asp-action="Editar" asp-route-id="@produto.Id">Editar</a>
                                 <form asp-controller="Produto" asp-action="Publicacao" asp-route-id="@produto.Id" method="post">
+                                    <input name="versao" type="hidden" value="@item.Versao" />
                                     <input name="publicado" type="hidden" value="@(!produto.Publicado ? "true" : "false")" />
                                     <button class="button button-secondary" type="submit">@(produto.Publicado ? "Pausar" : "Reativar")</button>
                                 </form>

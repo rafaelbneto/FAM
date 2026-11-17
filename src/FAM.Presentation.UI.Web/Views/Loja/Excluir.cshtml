@@ -7,6 +7,7 @@
     <h1 id="excluir-titulo">Excluir perfil</h1>
     <p>O perfil público de <strong>@Model.Perfil.NomeFantasia</strong>, seu endereço, todos os produtos e suas fotos serão removidos definitivamente. Sua conta poderá criar outro perfil.</p>
     <form class="shop-actions" asp-action="ConfirmarExclusao" asp-route-id="@Model.Id" method="post">
+        <input name="versao" type="hidden" value="@Model.Versao" />
         <a class="button button-secondary" asp-route="MeuEspaco">Cancelar</a>
         <button class="button button-danger" type="submit">Excluir definitivamente</button>
     </form>

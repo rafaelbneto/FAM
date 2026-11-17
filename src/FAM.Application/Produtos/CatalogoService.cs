@@ -1,4 +1,3 @@
-using System.Globalization;
 using FAM.Application.Imagens;
 using FAM.Domain.Entities;
 
@@ -9,8 +8,8 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
     public Task<Vitrine> BuscarVitrineAsync(FiltrosCatalogo filtros, CancellationToken ct) =>
         repositorio.BuscarVitrineAsync(filtros, ct);
 
-    public Task<IReadOnlyList<CardProduto>> ListarDoVendedorAsync(Guid lojaId, bool somentePublicados, CancellationToken ct) =>
-        repositorio.ListarDoVendedorAsync(lojaId, somentePublicados, ct);
+    public Task<IReadOnlyList<CardProduto>> ListarPublicadosDoVendedorAsync(Guid lojaId, CancellationToken ct) =>
+        repositorio.ListarPublicadosDoVendedorAsync(lojaId, ct);
 
     public Task<DetalheProduto?> BuscarDetalheAsync(Guid id, CancellationToken ct) =>
         repositorio.BuscarDetalheAsync(id, ct);
@@ -24,21 +23,21 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
         if (produto is null)
             return null;
 
-        return new(produto.Id, new DadosProduto
-        {
-            Nome = produto.Nome,
-            Descricao = produto.Descricao,
-            Categoria = produto.Categoria,
-            Preco = produto.Preco.ToString("0.00", CultureInfo.GetCultureInfo("pt-BR")),
-            Disponibilidade = produto.Disponibilidade,
-            Personalizavel = produto.Personalizavel
-        }, produto.Fotos.OrderBy(foto => foto.Ordem).Select(foto => foto.Id).ToArray(),
+        return new(produto.Id, new DadosProduto(produto.Nome, produto.Descricao, produto.Categoria, produto.Preco,
+            produto.Disponibilidade, produto.Personalizavel),
+            produto.Fotos.OrderBy(foto => foto.Ordem).Select(foto => foto.Id).ToArray(),
             Convert.ToBase64String(produto.Versao));
     }
 
-    public async Task<ResultadoProduto> SalvarAsync(Guid? id, string usuarioId, DadosProduto dados,
-        IReadOnlyList<string> ordemFotos, IReadOnlyList<Func<Stream>> novasFotos, string? versao, CancellationToken ct)
+    public Task<IReadOnlyList<ProdutoNoPainel>> ListarParaPainelAsync(Guid lojaId, CancellationToken ct) =>
+        repositorio.ListarParaPainelAsync(lojaId, ct);
+
+    public async Task<ResultadoProduto> SalvarAsync(Guid? id, string usuarioId, SalvarProduto comando, CancellationToken ct)
     {
+        var (dados, ordemFotos, novasFotos, versao) = comando;
+        if (!Produto.DadosValidos(dados.Nome, dados.Descricao, dados.Categoria, dados.Preco, dados.Disponibilidade))
+            return ResultadoProduto.DadosInvalidos;
+
         Produto produto;
         if (id is { } produtoId)
         {
@@ -49,7 +48,6 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
                 return ResultadoProduto.Conflito;
 
             produto = existente;
-            repositorio.MarcarEdicao(produto, existente.Versao);
         }
         else
         {
@@ -58,40 +56,36 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
                 return ResultadoProduto.NaoEncontrado;
 
             produto = new Produto(lojaId.Value);
-            repositorio.Adicionar(produto);
         }
 
-        var fotosAtuais = produto.Fotos.ToDictionary(foto => foto.Id.ToString("N"));
-        var novasChaves = Enumerable.Range(0, novasFotos.Count).Select(indice => $"nova-{indice}").ToArray();
-        var chavesPermitidas = fotosAtuais.Keys.Concat(novasChaves).ToHashSet(StringComparer.Ordinal);
-        if (ordemFotos.Count is < 1 or > 5 || ordemFotos.Distinct(StringComparer.Ordinal).Count() != ordemFotos.Count ||
-            ordemFotos.Any(chave => !chavesPermitidas.Contains(chave)) ||
-            novasChaves.Any(chave => !ordemFotos.Contains(chave, StringComparer.Ordinal)))
+        var fotosAtuais = produto.Fotos.Select(foto => foto.Id).ToHashSet();
+        var mantidas = ordemFotos.OfType<ReferenciaFoto.Existente>().Select(foto => foto.Id).ToArray();
+        var novas = ordemFotos.OfType<ReferenciaFoto.Nova>().Select(foto => foto.Indice).ToArray();
+        if (ordemFotos.Count is < 1 or > 5 || mantidas.Length + novas.Length != ordemFotos.Count ||
+            mantidas.Distinct().Count() != mantidas.Length || !mantidas.All(fotosAtuais.Contains) ||
+            !novas.Order().SequenceEqual(Enumerable.Range(0, novasFotos.Count)))
             return ResultadoProduto.FotosInvalidas;
 
-        var salvas = new Dictionary<string, Guid>();
-        var removidas = fotosAtuais.Where(foto => !ordemFotos.Contains(foto.Key, StringComparer.Ordinal)).ToArray();
+        var salvas = new List<Guid>(novasFotos.Count);
+        var removidas = fotosAtuais.Except(mantidas).ToArray();
         var confirmado = false;
         try
         {
             for (var i = 0; i < novasFotos.Count; i++)
             {
                 await using var arquivo = novasFotos[i]();
-                salvas.Add(novasChaves[i], await imagens.SalvarAsync(arquivo, ct));
+                salvas.Add(await imagens.SalvarAsync(arquivo, ct));
             }
 
-            produto.Atualizar(dados.Nome, dados.Descricao, dados.Categoria!.Value, dados.PrecoValidado()!.Value,
-                dados.Disponibilidade!.Value, dados.Personalizavel);
-            foreach (var removida in removidas)
-                produto.Fotos.Remove(removida.Value);
-            for (var i = 0; i < ordemFotos.Count; i++)
-            {
-                var chave = ordemFotos[i];
-                if (fotosAtuais.TryGetValue(chave, out var foto))
-                    foto.Ordenar(i);
-                else
-                    produto.Fotos.Add(new FotoProduto(salvas[chave], i));
-            }
+            produto.Atualizar(dados.Nome, dados.Descricao, dados.Categoria, dados.Preco,
+                dados.Disponibilidade, dados.Personalizavel);
+            produto.DefinirGaleria(ordemFotos.Select(foto => foto is ReferenciaFoto.Existente atual
+                ? atual.Id : salvas[((ReferenciaFoto.Nova)foto).Indice]).ToArray());
+
+            if (id.HasValue)
+                repositorio.MarcarEdicao(produto, produto.Versao);
+            else
+                repositorio.Adicionar(produto);
 
             ct.ThrowIfCancellationRequested();
             confirmado = await repositorio.SalvarAsync(CancellationToken.None);
@@ -99,32 +93,39 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
                 return ResultadoProduto.Conflito;
 
             foreach (var removida in removidas)
-                imagens.Excluir(removida.Value.Id);
+                imagens.Excluir(removida);
             return ResultadoProduto.Sucesso;
         }
         finally
         {
             if (!confirmado)
-                foreach (var foto in salvas.Values)
+                foreach (var foto in salvas)
                     imagens.Excluir(foto);
         }
     }
 
-    public async Task<ResultadoProduto> MudarPublicacaoAsync(Guid id, string usuarioId, bool publicado, CancellationToken ct)
+    public async Task<ResultadoProduto> MudarPublicacaoAsync(Guid id, string usuarioId, bool publicado, string versao, CancellationToken ct)
     {
         var produto = await repositorio.BuscarDoProprietarioAsync(id, usuarioId, ct);
         if (produto is null)
             return ResultadoProduto.NaoEncontrado;
 
+        if (Convert.ToBase64String(produto.Versao) != versao)
+            return ResultadoProduto.Conflito;
+
+        repositorio.MarcarEdicao(produto, produto.Versao);
         produto.DefinirPublicacao(publicado);
         return await repositorio.SalvarAsync(ct) ? ResultadoProduto.Sucesso : ResultadoProduto.Conflito;
     }
 
-    public async Task<ResultadoProduto> ExcluirAsync(Guid id, string usuarioId, CancellationToken ct)
+    public async Task<ResultadoProduto> ExcluirAsync(Guid id, string usuarioId, string versao, CancellationToken ct)
     {
         var produto = await repositorio.BuscarDoProprietarioAsync(id, usuarioId, ct);
         if (produto is null)
             return ResultadoProduto.NaoEncontrado;
+
+        if (Convert.ToBase64String(produto.Versao) != versao)
+            return ResultadoProduto.Conflito;
 
         var fotos = produto.Fotos.Select(foto => foto.Id).ToArray();
         repositorio.Remover(produto);
@@ -138,4 +139,4 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
     }
 }
 
-public enum ResultadoProduto { Sucesso, NaoEncontrado, Conflito, FotosInvalidas }
+public enum ResultadoProduto { Sucesso, NaoEncontrado, Conflito, FotosInvalidas, DadosInvalidos }

@@ -4,32 +4,50 @@ public sealed class Loja
 {
     private Loja() { }
 
-    public Loja(string usuarioId, string nomeFantasia, string slug, Endereco endereco,
-        string? apresentacao = null, string? fotoChave = null, string? whatsApp = null,
-        string? instagram = null, string? emailPublico = null)
+    public Loja(string usuarioId, string slug, Endereco endereco)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(usuarioId);
         ArgumentNullException.ThrowIfNull(endereco);
 
         UsuarioId = usuarioId;
         Endereco = endereco;
-        FotoChave = fotoChave;
-        AtualizarPerfil(nomeFantasia, slug, apresentacao, whatsApp, instagram, emailPublico);
+        DefinirSlug(slug);
     }
 
-    public void AtualizarPerfil(string nomeFantasia, string slug, string? apresentacao,
-        string? whatsApp, string? instagram, string? emailPublico)
+    public void DefinirSlug(string slug)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+        Slug = slug.Trim().ToLowerInvariant();
+    }
+
+    public void AtualizarPerfil(string nomeFantasia, string? apresentacao, string? whatsApp, string? instagram,
+        string? emailPublico, string? pinterest, bool aceitaEncomendas, bool exibirWhatsApp,
+        bool exibirInstagram, bool exibirEmail, bool exibirPinterest)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nomeFantasia);
-        ArgumentException.ThrowIfNullOrWhiteSpace(slug);
+        if (!DivulgacaoValida(whatsApp, instagram, emailPublico, pinterest,
+            exibirWhatsApp, exibirInstagram, exibirEmail, exibirPinterest))
+            throw new ArgumentException("Preencha os contatos que serão exibidos.");
 
         NomeFantasia = nomeFantasia.Trim();
-        Slug = slug.Trim().ToLowerInvariant();
         Apresentacao = apresentacao;
         WhatsApp = whatsApp;
         Instagram = instagram;
         EmailPublico = emailPublico;
+        Pinterest = pinterest;
+        AceitaEncomendas = aceitaEncomendas;
+        ExibirWhatsApp = exibirWhatsApp;
+        ExibirInstagram = exibirInstagram;
+        ExibirEmail = exibirEmail;
+        ExibirPinterest = exibirPinterest;
     }
+
+    public static bool DivulgacaoValida(string? whatsApp, string? instagram, string? emailPublico,
+        string? pinterest, bool exibirWhatsApp, bool exibirInstagram, bool exibirEmail, bool exibirPinterest) =>
+        (!exibirWhatsApp || !string.IsNullOrWhiteSpace(whatsApp)) &&
+        (!exibirInstagram || !string.IsNullOrWhiteSpace(instagram)) &&
+        (!exibirEmail || !string.IsNullOrWhiteSpace(emailPublico)) &&
+        (!exibirPinterest || !string.IsNullOrWhiteSpace(pinterest));
 
     public Guid Id { get; private set; } = Guid.NewGuid();
     public string UsuarioId { get; private set; } = null!;
@@ -48,17 +66,6 @@ public sealed class Loja
     public bool ExibirPinterest { get; private set; }
     public byte[] Versao { get; private set; } = [];
     public Endereco Endereco { get; private set; } = null!;
-
-    public void AtualizarDivulgacao(string? pinterest, bool aceitaEncomendas, bool exibirWhatsApp,
-        bool exibirInstagram, bool exibirEmail, bool exibirPinterest)
-    {
-        Pinterest = pinterest;
-        AceitaEncomendas = aceitaEncomendas;
-        ExibirWhatsApp = exibirWhatsApp;
-        ExibirInstagram = exibirInstagram;
-        ExibirEmail = exibirEmail;
-        ExibirPinterest = exibirPinterest;
-    }
 
     public void DefinirFoto(string? chave) => FotoChave = chave;
 }
