@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Excluir produto";
 }
-<section class="shop-panel" aria-labelledby="excluir-produto">
+<section class="shop-panel confirmation-panel" aria-labelledby="excluir-produto">
     <h1 id="excluir-produto">Excluir produto</h1>
     <p><strong>@Model.Dados.Nome</strong> e suas fotos serão removidos definitivamente.</p>
     <form class="shop-actions" asp-action="ConfirmarExclusao" asp-route-id="@Model.Id" method="post">

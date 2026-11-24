@@ -1,0 +1,27 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="form-errors edit-errors" tabindex="-1" role="group" aria-labelledby="erros-edicao-titulo" data-edicao-erros>
+        <p id="erros-edicao-titulo"><strong>Confira os dados antes de salvar.</strong></p>
+        <ul>
+            @foreach (var campo in ViewData.ModelState)
+            {
+                foreach (var erro in campo.Value.Errors)
+                {
+                    var mensagem = string.IsNullOrEmpty(erro.ErrorMessage) ? "Confira o valor informado." : erro.ErrorMessage;
+                    <li>
+                        @if (string.IsNullOrEmpty(campo.Key))
+                        {
+                            @mensagem
+                        }
+                        else
+                        {
+                            <a href="#@(TagBuilder.CreateSanitizedId(campo.Key, "_"))" data-edicao-erro="@campo.Key">@mensagem</a>
+                        }
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+}

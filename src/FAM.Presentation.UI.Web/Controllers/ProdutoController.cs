@@ -93,17 +93,17 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
             formulario.FotosAtuais = existente.Fotos;
         }
 
+        var ordem = formulario.OrdemFotos?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
         if (!ModelState.IsValid || formulario.PrecoValidado() is not decimal preco ||
             formulario.Categoria is not { } categoria || formulario.Disponibilidade is not { } disponibilidade)
-            return View("Formulario", formulario);
+            return ReexibirFormulario(formulario, ordem);
 
         if (formulario.Arquivos.Count > 5)
         {
             ModelState.AddModelError(nameof(formulario.Arquivos), "Envie até cinco fotos.");
-            return View("Formulario", formulario);
+            return ReexibirFormulario(formulario, ordem);
         }
 
-        var ordem = formulario.OrdemFotos?.Split(',', StringSplitOptions.RemoveEmptyEntries) ?? [];
         if (!ordem.Any(chave => chave.StartsWith("nova-", StringComparison.Ordinal)))
             ordem = ordem.Concat(Enumerable.Range(0, formulario.Arquivos.Count).Select(i => $"nova-{i}")).ToArray();
 
@@ -125,6 +125,22 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
         catch (ImagemInvalidaException erro)
         {
             ModelState.AddModelError(nameof(formulario.Arquivos), erro.Message);
+        }
+
+        return ReexibirFormulario(formulario, ordem);
+    }
+
+    private ViewResult ReexibirFormulario(FormularioProduto formulario, IReadOnlyList<string> ordem)
+    {
+        if (ModelState.ContainsKey(nameof(FormularioProduto.OrdemFotos)))
+        {
+            var fotosSalvas = formulario.FotosAtuais.ToHashSet();
+            formulario.FotosAtuais = ordem.Select(InterpretarFoto)
+                .OfType<ReferenciaFoto.Existente>()
+                .Select(foto => foto.Id)
+                .Where(fotosSalvas.Contains)
+                .Distinct()
+                .ToArray();
         }
 
         return View("Formulario", formulario);

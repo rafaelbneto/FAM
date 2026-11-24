@@ -7,39 +7,53 @@
     ViewData["Title"] = lojaId.HasValue ? "Editar perfil" : "Criar perfil";
 }
 
-<section class="shop-panel" aria-labelledby="perfil-titulo">
+<section class="shop-panel atelier-form" aria-labelledby="perfil-titulo">
     <nav class="shop-breadcrumb" aria-label="Caminho"><a asp-route="MeuEspaco">Meu espaço</a> / @ViewData["Title"]</nav>
     <h1 id="perfil-titulo">@ViewData["Title"]</h1>
-    <form class="auth-form" asp-action="@acao" asp-route-id="@lojaId" method="post" enctype="multipart/form-data">
-        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+    <nav class="edit-sections" aria-label="Seções da edição">
+        <a href="#apresentacao-perfil">Apresentação</a>
+        <a href="#endereco-perfil">Endereço</a>
+        <a href="#contatos-perfil">Contatos públicos</a>
+    </nav>
+    <form class="auth-form" asp-action="@acao" asp-route-id="@lojaId" method="post" enctype="multipart/form-data"
+          data-edicao-form data-edicao-pendente="@(!ViewData.ModelState.IsValid ? "true" : null)">
+        <partial name="_ErrosEdicao" />
         <input asp-for="Versao" type="hidden" />
-        <fieldset class="shop-fields">
-            <legend>Seu perfil</legend>
-            <div class="field shop-field-wide">
-                <label asp-for="NomeFantasia"></label>
-                <input asp-for="NomeFantasia" aria-describedby="nome-ajuda" />
-                <small id="nome-ajuda">O endereço do perfil é definido na criação e permanece o mesmo ao alterar o nome.</small>
-                <span asp-validation-for="NomeFantasia"></span>
+        <fieldset class="shop-fields" id="apresentacao-perfil">
+            <legend>Apresentação</legend>
+            <div class="edit-profile-details">
+                <div class="field">
+                    <label asp-for="NomeFantasia"></label>
+                    <input asp-for="NomeFantasia" aria-describedby="nome-ajuda" />
+                    <small id="nome-ajuda">O endereço do perfil é definido na criação e permanece o mesmo ao alterar o nome.</small>
+                    <span asp-validation-for="NomeFantasia"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Apresentacao"></label>
+                    <textarea asp-for="Apresentacao" rows="5"></textarea>
+                    <span asp-validation-for="Apresentacao"></span>
+                </div>
             </div>
-            <div class="field shop-field-wide">
-                <label asp-for="Apresentacao"></label>
-                <textarea asp-for="Apresentacao" rows="5"></textarea>
-                <span asp-validation-for="Apresentacao"></span>
-            </div>
-            <div class="field shop-field-wide">
-                <label for="fotoPerfil">Foto do perfil</label>
-                <input id="fotoPerfil" name="fotoPerfil" type="file" accept="image/jpeg,image/png" aria-describedby="foto-perfil-ajuda" />
+            <div class="field photo-field">
+                <label asp-for="FotoPerfil">Foto do perfil</label>
+                <input asp-for="FotoPerfil" type="file" accept="image/jpeg,image/png" aria-describedby="foto-perfil-ajuda" />
                 <small id="foto-perfil-ajuda">JPG ou PNG de até 5 MB.</small>
+                <span asp-validation-for="FotoPerfil"></span>
+                <small data-perfil-foto-status role="status"></small>
+                @if (Model.FotoPerfil is not null)
+                {
+                    <p class="notice edit-upload-notice" data-foto-reenvio>Selecione novamente a foto nova do perfil antes de salvar.</p>
+                }
                 <img class="shop-avatar perfil-previa" data-perfil-previa="@fotoAtual" src="@fotoAtual"
-                     alt="Prévia da foto de perfil" width="94" height="94" hidden="@(!temFoto)" />
+                     alt="Prévia da foto de perfil" width="94" height="94" hidden="@(!temFoto || Model.RemoverFoto)" />
                 @if (temFoto)
                 {
-                    <label class="check-label"><input id="removerFoto" name="removerFoto" type="checkbox" value="true" /> Remover a foto atual</label>
+                    <label class="check-label"><input asp-for="RemoverFoto" /> Remover a foto atual</label>
                 }
             </div>
             <label class="check-label shop-field-wide"><input asp-for="AceitaEncomendas" /> Aceito encomendas personalizadas</label>
         </fieldset>
-        <fieldset class="shop-fields" aria-describedby="endereco-ajuda">
+        <fieldset class="shop-fields" id="endereco-perfil" aria-describedby="endereco-ajuda">
             <legend>Endereço</legend>
             <p class="shop-field-wide field-note" id="endereco-ajuda">Apenas a cidade e a UF aparecem no perfil público.</p>
             <div class="field">
@@ -86,38 +100,38 @@
                 <span asp-validation-for="Uf"></span>
             </div>
         </fieldset>
-        <fieldset class="shop-fields" aria-describedby="contatos-ajuda">
-            <legend>Contatos e redes</legend>
+        <fieldset class="shop-fields" id="contatos-perfil" aria-describedby="contatos-ajuda">
+            <legend>Contatos públicos</legend>
             <p class="shop-field-wide field-note" id="contatos-ajuda">Marque os canais que você quer mostrar no perfil público.</p>
-            <div class="field">
+            <div class="field edit-contact">
                 <label asp-for="WhatsApp"></label>
                 <input asp-for="WhatsApp" type="tel" aria-describedby="whatsapp-ajuda" />
                 <small id="whatsapp-ajuda">Inclua código do país e DDD.</small>
                 <span asp-validation-for="WhatsApp"></span>
-                <label class="check-label"><input asp-for="ExibirWhatsApp" /> Exibir WhatsApp</label>
+                <label class="check-label"><input asp-for="ExibirWhatsApp" aria-label="Mostrar no perfil: WhatsApp" /> Mostrar no perfil</label>
             </div>
-            <div class="field">
+            <div class="field edit-contact">
                 <label asp-for="Instagram"></label>
                 <input asp-for="Instagram" placeholder="@@seuatelie" maxlength="31" />
                 <span asp-validation-for="Instagram"></span>
-                <label class="check-label"><input asp-for="ExibirInstagram" /> Exibir Instagram</label>
+                <label class="check-label"><input asp-for="ExibirInstagram" aria-label="Mostrar no perfil: Instagram" /> Mostrar no perfil</label>
             </div>
-            <div class="field">
+            <div class="field edit-contact">
                 <label asp-for="EmailPublico"></label>
                 <input asp-for="EmailPublico" type="email" />
                 <span asp-validation-for="EmailPublico"></span>
-                <label class="check-label"><input asp-for="ExibirEmail" /> Exibir e-mail</label>
+                <label class="check-label"><input asp-for="ExibirEmail" aria-label="Mostrar no perfil: E-mail" /> Mostrar no perfil</label>
             </div>
-            <div class="field">
+            <div class="field edit-contact">
                 <label asp-for="Pinterest"></label>
                 <input asp-for="Pinterest" placeholder="@@seuperfil" maxlength="31" />
                 <span asp-validation-for="Pinterest"></span>
-                <label class="check-label"><input asp-for="ExibirPinterest" /> Exibir Pinterest</label>
+                <label class="check-label"><input asp-for="ExibirPinterest" aria-label="Mostrar no perfil: Pinterest" /> Mostrar no perfil</label>
             </div>
         </fieldset>
-        <div class="shop-actions">
-            <button class="button" type="submit">@(lojaId.HasValue ? "Salvar perfil" : "Criar e publicar perfil")</button>
-            <a class="button button-secondary" asp-route="MeuEspaco">Cancelar</a>
+        <div class="edit-actions">
+            <a class="button button-secondary" asp-route="MeuEspaco" data-edicao-cancelar>Cancelar</a>
+            <button class="button" type="submit">@(lojaId.HasValue ? "Salvar alterações" : "Criar e publicar perfil")</button>
         </div>
     </form>
 </section>
@@ -125,4 +139,5 @@
 @section Scripts {
     <script src="~/js/loja-cep.js" asp-append-version="true" defer></script>
     <script src="~/js/perfil-foto.js" asp-append-version="true" defer></script>
+    <script src="~/js/edicao-formulario.js" asp-append-version="true" defer></script>
 }
