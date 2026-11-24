@@ -83,7 +83,7 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         }
         catch (ImagemInvalidaException erro)
         {
-            ModelState.AddModelError(string.Empty, erro.Message);
+            ModelState.AddModelError(nameof(FormularioLoja.FotoPerfil), erro.Message);
             return Formulario(perfil);
         }
         if (resultado == ResultadoLoja.LojaExistente)
@@ -127,7 +127,7 @@ public sealed class LojaController(LojaService lojas, CatalogoService catalogo) 
         }
         catch (ImagemInvalidaException erro)
         {
-            ModelState.AddModelError(string.Empty, erro.Message);
+            ModelState.AddModelError(nameof(FormularioLoja.FotoPerfil), erro.Message);
             return Formulario(perfil, id, loja.TemFoto);
         }
         if (resultado == ResultadoLoja.NaoEncontrada)

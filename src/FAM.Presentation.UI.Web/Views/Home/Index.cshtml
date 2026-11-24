@@ -3,23 +3,44 @@
 @model Vitrine
 @{
     ViewData["Title"] = "Início";
+    ViewData["Inicio"] = true;
+    var categorias = Enum.GetValues<CategoriaProduto>();
 }
 
 <section class="home-hero" aria-labelledby="home-title">
-    <div class="home-copy">
-        <h1 id="home-title">Peças com história.<br />Feitas por gente.</h1>
-        <p>Um espaço para artesãos independentes apresentarem seu trabalho e para quem procura artesanato conhecer quem produz.</p>
-        @if (User.Identity?.IsAuthenticated != true)
-        {
-            <a class="button" asp-controller="Conta" asp-action="Cadastro">Criar minha conta</a>
-        }
+    <div class="site-container home-hero-inner">
+        <div class="home-copy">
+            <h1 id="home-title">Peças com história.<br />Feitas por gente.</h1>
+            <p>Conheça artesãos independentes e descubra peças feitas à mão.</p>
+            <div class="shop-actions">
+                <a class="button" href="#vitrine">Explorar vitrine</a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="home-signup" asp-controller="Conta" asp-action="Cadastro">Criar conta</a>
+                }
+            </div>
+        </div>
+        <div class="home-visual">
+            <img class="home-photo" src="~/images/produto-vaso-ceramica.png" asp-append-version="true"
+                 alt="Dois vasos de cerâmica artesanal sobre uma prateleira" width="447" height="447" />
+        </div>
     </div>
-    <img class="home-photo" src="~/images/produto-vaso-ceramica.png" asp-append-version="true"
-         alt="Dois vasos de cerâmica artesanal sobre uma prateleira" />
 </section>
 
-<section class="profile-catalog" id="vitrine" aria-labelledby="vitrine-titulo">
-    <h2 id="vitrine-titulo">Vitrine de produtos</h2>
+<section class="site-container profile-catalog" aria-labelledby="vitrine">
+    <h2 id="vitrine" tabindex="-1">Vitrine de produtos</h2>
+    <nav class="catalog-categories" aria-label="Categorias de produtos">
+        <a asp-action="Index" asp-fragment="vitrine" asp-route-busca="@Model.Filtros.Busca"
+           asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao"
+           aria-current="@(Model.Filtros.Categoria is null ? "true" : null)">Todas</a>
+        @foreach (var categoria in categorias)
+        {
+            <a asp-action="Index" asp-fragment="vitrine" asp-route-categoria="@categoria"
+               asp-route-busca="@Model.Filtros.Busca" asp-route-local="@Model.Filtros.Local"
+               asp-route-personalizacao="@Model.Filtros.Personalizacao"
+               aria-current="@(categoria == Model.Filtros.Categoria ? "true" : null)">@categoria.Rotulo()</a>
+        }
+    </nav>
     <form class="catalog-filters" asp-action="Index" asp-fragment="vitrine" method="get">
         <div class="field">
             <label for="busca">Buscar produto</label>
@@ -29,7 +50,7 @@
             <label for="categoria">Categoria</label>
             <select id="categoria" name="categoria">
                 <option value="">Todas</option>
-                @foreach (var categoria in Enum.GetValues<CategoriaProduto>())
+                @foreach (var categoria in categorias)
                 {
                     <option value="@categoria" selected="@(categoria == Model.Filtros.Categoria)">@categoria.Rotulo()</option>
                 }
@@ -56,7 +77,7 @@
     <p class="field-note catalog-results">@Model.Total @(Model.Total == 1 ? "produto encontrado" : "produtos encontrados")</p>
     @if (Model.Produtos.Count == 0)
     {
-        <div class="catalog-empty">
+        <div class="catalog-empty catalog-empty-results">
             <p>Nenhum produto encontrado.</p>
             <a asp-action="Index" asp-fragment="vitrine">Ver vitrine sem filtros</a>
         </div>

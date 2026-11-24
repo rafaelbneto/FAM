@@ -36,6 +36,9 @@ public sealed class LoginViewModel
 
 public sealed class MinhaContaViewModel
 {
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public string EmailSalvo { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "Informe o nome.")]
     [StringLength(150, ErrorMessage = "O nome deve ter até 150 caracteres.")]
     public string Nome { get; set; } = string.Empty;

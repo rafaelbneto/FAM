@@ -12,15 +12,15 @@
     <header class="site-header">
         <div class="site-container site-header-inner">
             <a class="brand" asp-controller="Home" asp-action="Index">
-                <img src="~/images/logo-sem-fundo.png" asp-append-version="true" alt="" width="48" height="48" />
-                <span>Feito <strong>à Mão</strong></span>
+                <img src="~/images/logo-sem-fundo.png" asp-append-version="true" alt="" width="36" height="36" />
+                <span>Feito à Mão</span>
             </a>
             <nav class="site-nav" aria-label="Navegação principal">
-                <a class="nav-link nav-vitrine" asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Vitrine</a>
+                <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Vitrine</a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                     <details class="user-menu">
-                        <summary class="button button-secondary">Menu do usuário</summary>
+                        <summary class="button button-header">Menu do usuário</summary>
                         <div class="user-menu-items">
                             <a class="nav-link" asp-controller="Conta" asp-action="MinhaConta">Minha conta</a>
                             <a class="nav-link" asp-route="MeuEspaco">Meu espaço</a>
@@ -33,12 +33,12 @@
                 else
                 {
                     <a class="nav-link" asp-controller="Conta" asp-action="Login">Entrar</a>
-                    <a class="button" asp-controller="Conta" asp-action="Cadastro">Criar conta</a>
+                    <a class="button button-header" asp-controller="Conta" asp-action="Cadastro">Criar conta</a>
                 }
             </nav>
         </div>
     </header>
-    <main id="conteudo" class="site-container site-main" tabindex="-1">
+    <main id="conteudo" class="site-main @(ViewData["Inicio"] is true ? "site-main-home" : "site-container")" tabindex="-1">
         @RenderBody()
     </main>
     <footer class="site-footer">

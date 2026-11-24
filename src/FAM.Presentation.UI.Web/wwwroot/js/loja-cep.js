@@ -58,6 +58,7 @@ async function consultarCep(cep, antesDaBusca) {
                 campo.value = valor;
             }
         });
+        campoCep.dispatchEvent(new Event("change", { bubbles: true }));
         statusCep.textContent = "Confira os dados do endereço e complete os campos restantes.";
     } catch {
         if (busca.signal.aborted || cep !== normalizarCep()) return;
