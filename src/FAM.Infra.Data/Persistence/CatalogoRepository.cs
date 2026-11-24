@@ -34,7 +34,9 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
             .Select(local => new LocalCatalogo(local.Cidade, local.Uf)).ToListAsync(ct);
         var consulta = publicados;
         if (!string.IsNullOrWhiteSpace(filtros.Busca))
-            consulta = consulta.Where(produto => EF.Functions.Collate(produto.Nome, Comparacao).Contains(filtros.Busca));
+            consulta = consulta.Where(produto =>
+                EF.Functions.Collate(produto.Nome, Comparacao).Contains(filtros.Busca) ||
+                EF.Functions.Collate(produto.Loja.NomeFantasia, Comparacao).Contains(filtros.Busca));
         if (filtros.Categoria is { } categoria)
             consulta = consulta.Where(produto => produto.Categoria == categoria);
         var selecionado = locais.FirstOrDefault(local => $"{local.Uf}/{local.Cidade}" == filtros.Local);

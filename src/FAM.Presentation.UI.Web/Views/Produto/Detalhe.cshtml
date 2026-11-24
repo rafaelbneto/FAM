@@ -44,6 +44,10 @@
             }
             <a class="button button-secondary" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">Ver perfil do vendedor</a>
         </div>
+        @if (!Model.Vendedor.TemContatos)
+        {
+            <p class="field-note">Este artesão ainda não divulgou um canal de contato.</p>
+        }
         <p class="shop-bio">@Model.Descricao</p>
     </div>
 </article>

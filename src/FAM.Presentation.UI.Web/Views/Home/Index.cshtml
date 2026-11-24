@@ -1,10 +1,9 @@
 @using FAM.Application.Produtos
-@using FAM.Domain.Entities
 @model Vitrine
 @{
     ViewData["Title"] = "Início";
     ViewData["Inicio"] = true;
-    var categorias = Enum.GetValues<CategoriaProduto>();
+    var categorias = RotulosCatalogo.Categorias;
 }
 
 <section class="home-hero" aria-labelledby="home-title">
@@ -14,9 +13,14 @@
             <p>Conheça artesãos independentes e descubra peças feitas à mão.</p>
             <div class="shop-actions">
                 <a class="button" href="#vitrine">Explorar vitrine</a>
-                @if (User.Identity?.IsAuthenticated != true)
+                @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <a class="home-signup" asp-controller="Conta" asp-action="Cadastro">Criar conta</a>
+                    <a class="home-signup" asp-route="MeuEspaco">Meu espaço</a>
+                }
+                else
+                {
+                    <a class="home-signup" asp-controller="Conta" asp-action="Cadastro"
+                       asp-route-returnUrl="@Url.RouteUrl("MeuEspaco")">Quero divulgar meu trabalho</a>
                 }
             </div>
         </div>
@@ -43,7 +47,7 @@
     </nav>
     <form class="catalog-filters" asp-action="Index" asp-fragment="vitrine" method="get">
         <div class="field">
-            <label for="busca">Buscar produto</label>
+            <label for="busca">Buscar peça ou ateliê</label>
             <input type="search" id="busca" name="busca" value="@Model.Filtros.Busca" maxlength="150" />
         </div>
         <div class="field">

@@ -25,6 +25,14 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseWhen(
+    context => HttpMethods.IsGet(context.Request.Method) &&
+        !context.Request.Path.StartsWithSegments("/fotos") &&
+        !context.Request.Path.StartsWithSegments("/minha-loja/cep") &&
+        context.Request.GetTypedHeaders().Accept.Any(tipo =>
+            tipo.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase) && (tipo.Quality ?? 1) > 0),
+    paginas => paginas.UseStatusCodePagesWithReExecute("/Home/PaginaNaoEncontrada"));
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

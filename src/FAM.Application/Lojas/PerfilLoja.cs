@@ -11,6 +11,12 @@ public sealed record PerfilLoja(
     string? Pinterest, bool AceitaEncomendas, bool ExibirWhatsApp,
     bool ExibirInstagram, bool ExibirEmail, bool ExibirPinterest)
 {
+    public bool TemContatoPublico =>
+        (ExibirWhatsApp && !string.IsNullOrWhiteSpace(WhatsApp)) ||
+        (ExibirInstagram && !string.IsNullOrWhiteSpace(Instagram)) ||
+        (ExibirEmail && !string.IsNullOrWhiteSpace(EmailPublico)) ||
+        (ExibirPinterest && !string.IsNullOrWhiteSpace(Pinterest));
+
     internal static PerfilLoja DaLoja(Loja loja) => new(
         loja.NomeFantasia, loja.Apresentacao, loja.Endereco.Cep,
         loja.Endereco.Logradouro, loja.Endereco.Numero, loja.Endereco.Complemento,
