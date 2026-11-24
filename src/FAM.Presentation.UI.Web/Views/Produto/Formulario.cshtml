@@ -30,7 +30,7 @@
                 <label asp-for="Categoria"></label>
                 <select asp-for="Categoria">
                     <option value="">Selecione</option>
-                    @foreach (var categoria in Enum.GetValues<CategoriaProduto>())
+                    @foreach (var categoria in RotulosCatalogo.Categorias)
                     {
                         <option value="@categoria">@categoria.Rotulo()</option>
                     }

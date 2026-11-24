@@ -40,6 +40,14 @@
     }
     @if (loja is not null)
     {
+        @if (!loja.Perfil.TemContatoPublico)
+        {
+            <p class="notice">
+                Seu perfil ainda não tem um canal de contato público.
+                <a asp-action="Editar" asp-route-id="@loja.Id" asp-fragment="contatos-perfil">Configurar contatos</a>
+            </p>
+        }
+
         <dl class="catalog-stats">
             <div><dt>Produtos publicados</dt><dd>@publicados</dd></div>
             <div><dt>Produtos pausados</dt><dd>@(Model.Produtos.Count - publicados)</dd></div>

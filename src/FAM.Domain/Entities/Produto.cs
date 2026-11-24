@@ -1,6 +1,19 @@
 namespace FAM.Domain.Entities;
 
-public enum CategoriaProduto { Ceramica = 1, Croche, Bordado, Costura, Outros }
+public enum CategoriaProduto
+{
+    Ceramica = 1,
+    Croche = 2,
+    Bordado = 3,
+    Costura = 4,
+    Outros = 5,
+    Macrame = 6,
+    Madeira = 7,
+    Bijuterias = 8,
+    VelasArtesanais = 9,
+    PapelariaArtesanal = 10
+}
+
 public enum DisponibilidadeProduto { ProntaEntrega = 1, SobEncomenda }
 
 public sealed class Produto
