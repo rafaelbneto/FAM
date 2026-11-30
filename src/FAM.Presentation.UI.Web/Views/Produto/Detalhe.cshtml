@@ -24,9 +24,12 @@
         }
     </div>
     <div class="product-detail-copy">
-        <a class="seller-link" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">@produto.Vendedor</a>
         <h1>@produto.Nome</h1>
-        <p class="field-note">@produto.Cidade, @produto.Uf</p>
+        <strong class="product-price">@produto.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+        <p class="field-note">
+            <a class="seller-link" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">@produto.Vendedor</a>
+            · @produto.Cidade, @produto.Uf
+        </p>
         <div class="catalog-badges">
             <span class="catalog-badge">@produto.Disponibilidade.Rotulo()</span>
             @if (produto.Personalizavel)
@@ -34,8 +37,6 @@
                 <span class="catalog-badge catalog-badge-gold">Aceita personalização</span>
             }
         </div>
-        <strong class="product-price">@produto.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
-        <p class="shop-bio">@Model.Descricao</p>
         <div class="shop-actions">
             @if (Model.Vendedor.TemContatos)
             {
@@ -43,6 +44,11 @@
             }
             <a class="button button-secondary" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">Ver perfil do vendedor</a>
         </div>
+        @if (!Model.Vendedor.TemContatos)
+        {
+            <p class="field-note">Este artesão ainda não divulgou um canal de contato.</p>
+        }
+        <p class="shop-bio">@Model.Descricao</p>
     </div>
 </article>
 <partial name="_ContatosVendedor" model="@(new ContatosVendedor(Model.Vendedor, produto.Nome))" />

@@ -20,6 +20,17 @@ namespace FAM.Presentation.UI.Web.Controllers
             return View(await catalogo.BuscarVitrineAsync(new(busca, categoria, local, personalizacao, pagina), ct));
         }
 
+        [HttpGet]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        public IActionResult PaginaNaoEncontrada()
+        {
+            if (Response.StatusCode is not (StatusCodes.Status200OK or StatusCodes.Status404NotFound))
+                return new EmptyResult();
+
+            Response.StatusCode = StatusCodes.Status404NotFound;
+            return View();
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

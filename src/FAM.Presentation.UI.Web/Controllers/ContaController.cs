@@ -88,7 +88,12 @@ public sealed class ContaController(IContaService contas) : Controller
     public async Task<IActionResult> MinhaConta()
     {
         var conta = await contas.BuscarAsync(UsuarioId);
-        return conta is null ? NotFound() : View(new MinhaContaViewModel { Nome = conta.Nome, Email = conta.Email });
+        return conta is null ? NotFound() : View(new MinhaContaViewModel
+        {
+            Nome = conta.Nome,
+            Email = conta.Email,
+            EmailSalvo = conta.Email
+        });
     }
 
     [Authorize]
@@ -107,6 +112,11 @@ public sealed class ContaController(IContaService contas) : Controller
             AdicionarErros(resultado.Erros);
         }
 
+        var conta = await contas.BuscarAsync(UsuarioId);
+        if (conta is null)
+            return NotFound();
+
+        modelo.EmailSalvo = conta.Email;
         modelo.SenhaAtual = null;
         ModelState.SetModelValue(nameof(modelo.SenhaAtual), null, null);
         return View(modelo);

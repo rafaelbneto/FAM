@@ -3,31 +3,42 @@
     ViewData["Title"] = "Minha conta";
 }
 
-<section class="auth-card" aria-labelledby="conta-titulo">
+<section class="auth-card account-panel" aria-labelledby="conta-titulo">
     <h1 id="conta-titulo">Minha conta</h1>
     @if (TempData["ContaMensagem"] is string mensagem)
     {
         <p class="notice" role="status">@mensagem</p>
     }
-    <form class="auth-form" asp-action="MinhaConta" method="post">
-        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
-        <div class="field">
-            <label asp-for="Nome"></label>
-            <input asp-for="Nome" autocomplete="name" />
-            <span asp-validation-for="Nome"></span>
-        </div>
-        <div class="field">
-            <label asp-for="Email"></label>
-            <input asp-for="Email" autocomplete="username" />
-            <span asp-validation-for="Email"></span>
-        </div>
-        <div class="field">
-            <label asp-for="SenhaAtual"></label>
-            <input asp-for="SenhaAtual" autocomplete="current-password" aria-describedby="senha-ajuda" />
-            <small id="senha-ajuda">Informe sua senha atual se mudar o e-mail de login.</small>
-            <span asp-validation-for="SenhaAtual"></span>
-        </div>
+    <form class="auth-form" asp-action="MinhaConta" method="post"
+          data-edicao-form data-email-salvo="@Model.EmailSalvo" data-edicao-pendente="@(!ViewData.ModelState.IsValid ? "true" : null)">
+        <partial name="_ErrosEdicao" />
+        <fieldset class="shop-fields">
+            <legend>Dados da conta</legend>
+            <div class="field">
+                <label asp-for="Nome"></label>
+                <input asp-for="Nome" autocomplete="name" />
+                <span asp-validation-for="Nome"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Email"></label>
+                <input asp-for="Email" autocomplete="username" />
+                <span asp-validation-for="Email"></span>
+            </div>
+            <div class="field shop-field-wide" data-confirmar-email>
+                <label asp-for="SenhaAtual"></label>
+                <input asp-for="SenhaAtual" autocomplete="current-password" aria-describedby="senha-ajuda" />
+                <small id="senha-ajuda">Informe sua senha atual para confirmar a mudança de e-mail.</small>
+                <span asp-validation-for="SenhaAtual"></span>
+            </div>
+        </fieldset>
         <button class="button" type="submit">Salvar dados</button>
     </form>
-    <p class="auth-switch"><a asp-action="AlterarSenha">Alterar senha</a></p>
+    <section class="account-security" aria-labelledby="seguranca-titulo">
+        <h2 id="seguranca-titulo">Segurança</h2>
+        <a class="button button-secondary" asp-action="AlterarSenha">Alterar senha</a>
+    </section>
 </section>
+
+@section Scripts {
+    <script src="~/js/edicao-formulario.js" asp-append-version="true" defer></script>
+}

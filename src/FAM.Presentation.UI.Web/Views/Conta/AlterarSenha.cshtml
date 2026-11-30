@@ -3,10 +3,13 @@
     ViewData["Title"] = "Alterar senha";
 }
 
-<section class="auth-card" aria-labelledby="senha-titulo">
+<section class="auth-card account-panel" aria-labelledby="senha-titulo">
+    <nav class="shop-breadcrumb" aria-label="Caminho">
+        <a asp-action="MinhaConta">Minha conta</a><span aria-hidden="true">/</span><span>Alterar senha</span>
+    </nav>
     <h1 id="senha-titulo">Alterar senha</h1>
-    <form class="auth-form" asp-action="AlterarSenha" method="post">
-        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+    <form class="auth-form" asp-action="AlterarSenha" method="post" data-edicao-form>
+        <partial name="_ErrosEdicao" />
         <div class="field">
             <label asp-for="SenhaAtual"></label>
             <input asp-for="SenhaAtual" autocomplete="current-password" />
@@ -22,7 +25,13 @@
             <input asp-for="ConfirmacaoSenha" autocomplete="new-password" />
             <span asp-validation-for="ConfirmacaoSenha"></span>
         </div>
-        <button class="button" type="submit">Salvar senha</button>
+        <div class="edit-actions">
+            <a class="button button-secondary" asp-action="MinhaConta" data-edicao-cancelar>Cancelar</a>
+            <button class="button" type="submit">Salvar senha</button>
+        </div>
     </form>
-    <p class="auth-switch"><a asp-action="MinhaConta">Voltar para minha conta</a></p>
 </section>
+
+@section Scripts {
+    <script src="~/js/edicao-formulario.js" asp-append-version="true" defer></script>
+}

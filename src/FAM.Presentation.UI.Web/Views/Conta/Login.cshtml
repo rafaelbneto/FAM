@@ -3,29 +3,31 @@
     ViewData["Title"] = "Entrar";
 }
 
-<section class="auth-card" aria-labelledby="auth-title">
-    <h1 id="auth-title">Entre na sua conta</h1>
+<section class="auth-card auth-card-split" aria-labelledby="auth-title">
+    <div class="auth-card-form">
+        <h1 id="auth-title">Entre na sua conta</h1>
 
-    @if (TempData["ContaCriada"] is true)
-    {
-        <p class="notice" role="status">Conta criada com sucesso. Entre com seu e-mail e senha.</p>
-    }
+        @if (TempData["ContaCriada"] is true)
+        {
+            <p class="notice" role="status">Conta criada com sucesso. Entre com seu e-mail e senha.</p>
+        }
 
-    <form class="auth-form" asp-controller="Conta" asp-action="Login" method="post">
-        <input asp-for="ReturnUrl" type="hidden" />
-        <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
-        <div class="field">
-            <label asp-for="Email">E-mail</label>
-            <input asp-for="Email" type="email" autocomplete="username" maxlength="256" required aria-describedby="email-error" />
-            <span asp-validation-for="Email" id="email-error"></span>
-        </div>
-        <div class="field">
-            <label asp-for="Senha">Senha</label>
-            <input asp-for="Senha" type="password" autocomplete="current-password" required aria-describedby="senha-error" />
-            <span asp-validation-for="Senha" id="senha-error"></span>
-        </div>
-        <button class="button" type="submit">Entrar</button>
-    </form>
+        <form class="auth-form" asp-controller="Conta" asp-action="Login" method="post">
+            <input asp-for="ReturnUrl" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+            <div class="field">
+                <label asp-for="Email">E-mail</label>
+                <input asp-for="Email" type="email" autocomplete="username" maxlength="256" required aria-describedby="email-error" />
+                <span asp-validation-for="Email" id="email-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Senha">Senha</label>
+                <input asp-for="Senha" type="password" autocomplete="current-password" required aria-describedby="senha-error" />
+                <span asp-validation-for="Senha" id="senha-error"></span>
+            </div>
+            <button class="button" type="submit">Entrar</button>
+        </form>
 
-    <p class="auth-switch">Ainda não tem conta? <a asp-action="Cadastro" asp-route-returnUrl="@Model.ReturnUrl">Criar conta</a></p>
+        <p class="auth-switch">Ainda não tem conta? <a asp-action="Cadastro" asp-route-returnUrl="@Model.ReturnUrl">Criar conta</a></p>
+    </div>
 </section>

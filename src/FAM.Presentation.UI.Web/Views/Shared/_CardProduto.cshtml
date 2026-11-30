@@ -4,29 +4,20 @@
 <article class="product-card">
     <a class="product-card-photo" asp-controller="Produto" asp-action="Detalhe" asp-route-id="@Model.Id" aria-label="Ver @Model.Nome">
         <img src="@Url.Action("Foto", "Produto", new { id = Model.FotoId })" alt="" loading="lazy" />
-        <span class="catalog-badge">@Model.Disponibilidade.Rotulo()</span>
     </a>
+    <h3><a asp-controller="Produto" asp-action="Detalhe" asp-route-id="@Model.Id">@Model.Nome</a></h3>
     <div class="product-card-content">
-        <a class="seller-link seller-mini" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@Model.Slug">
-            @if (Model.VendedorTemFoto)
+        <strong class="product-price">@Model.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+        <p class="field-note">
+            <a class="seller-link" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@Model.Slug">@Model.Vendedor</a>
+            · @Model.Cidade, @Model.Uf · @Model.Categoria.Rotulo()
+        </p>
+        <div class="catalog-badges">
+            <span class="catalog-badge">@Model.Disponibilidade.Rotulo()</span>
+            @if (Model.Personalizavel)
             {
-                <img src="@Url.Action("Foto", "Loja", new { id = Model.LojaId })" alt="" loading="lazy" />
+                <span class="catalog-badge catalog-badge-gold">Aceita personalização</span>
             }
-            else
-            {
-                <img src="~/images/logo-sem-fundo.png" asp-append-version="true" alt="" loading="lazy" />
-            }
-            @Model.Vendedor
-        </a>
-        <h3><a asp-controller="Produto" asp-action="Detalhe" asp-route-id="@Model.Id">@Model.Nome</a></h3>
-        <p class="field-note">@Model.Cidade, @Model.Uf · @Model.Categoria.Rotulo()</p>
-        @if (Model.Personalizavel)
-        {
-            <span class="catalog-badge catalog-badge-gold">Aceita personalização</span>
-        }
-        <div class="product-card-bottom">
-            <strong class="product-price">@Model.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
-            <a asp-controller="Produto" asp-action="Detalhe" asp-route-id="@Model.Id" aria-label="Ver peça: @Model.Nome">Ver peça ↗</a>
         </div>
     </div>
 </article>
