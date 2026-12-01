@@ -1,4 +1,7 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using FAM.Infra.CrossCutting.IoC;
+using FAM.Presentation.UI.Web.Models;
 
 var reconciliar = args.Length > 0 && args[0] == "reconciliar-imagens";
 var opcoes = reconciliar ? args[1..] : args;
@@ -9,6 +12,19 @@ if (aplicar)
 var builder = WebApplication.CreateBuilder(opcoes);
 builder.Services.AddControllersWithViews();
 builder.Services.AddFam(builder.Configuration);
+builder.Services.AddRateLimiter(opcoes =>
+{
+    opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opcoes.AddPolicy(LimitesRequisicao.Interacoes, contexto => RateLimitPartition.GetFixedWindowLimiter(
+        contexto.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? contexto.Connection.RemoteIpAddress?.ToString() ?? "anonimo",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(10) }));
+    opcoes.OnRejected = (rejeicao, cancelamento) =>
+    {
+        rejeicao.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        return new ValueTask(rejeicao.HttpContext.Response.WriteAsync(
+            "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.", cancelamento));
+    };
+});
 
 await using var app = builder.Build();
 
@@ -36,6 +52,7 @@ app.UseWhen(
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapStaticAssets();
 

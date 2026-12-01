@@ -1,4 +1,6 @@
+using FAM.Application.Avaliacoes;
 using FAM.Application.Contas;
+using FAM.Application.Denuncias;
 using FAM.Application.Imagens;
 using FAM.Application.Produtos;
 using FAM.Application.Lojas;
@@ -27,7 +29,8 @@ public static class DependencyInjection
 
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
         services.AddIdentity<ApplicationUser, IdentityRole>(options => options.User.RequireUniqueEmail = true)
-            .AddEntityFrameworkStores<ApplicationDbContext>();
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddErrorDescriber<DescritorErrosIdentity>();
         services.ConfigureApplicationCookie(options =>
         {
             options.LoginPath = "/Conta/Login";
@@ -40,6 +43,11 @@ public static class DependencyInjection
         services.AddScoped<LojaService>();
         services.AddScoped<ICatalogoRepository, CatalogoRepository>();
         services.AddScoped<CatalogoService>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<IDenunciaRepository, DenunciaRepository>();
+        services.AddScoped<DenunciaService>();
+        services.AddScoped<IAvaliacaoRepository, AvaliacaoRepository>();
+        services.AddScoped<AvaliacaoService>();
         services.AddSingleton<ArquivoImagens>();
         services.AddSingleton<IArquivoImagens>(provider => provider.GetRequiredService<ArquivoImagens>());
         services.AddScoped<ReconciliacaoImagens>();

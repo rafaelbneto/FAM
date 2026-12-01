@@ -17,6 +17,7 @@ internal sealed class ProdutoMap : IEntityTypeConfiguration<Produto>
         produto.HasOne(x => x.Loja).WithMany().HasForeignKey(x => x.LojaId).OnDelete(DeleteBehavior.Cascade);
         produto.HasMany(x => x.Fotos).WithOne().HasForeignKey(x => x.ProdutoId).OnDelete(DeleteBehavior.Cascade);
         produto.HasIndex(x => new { x.Publicado, x.Nome });
+        produto.Ignore(x => x.Suspenso);
         produto.Navigation(x => x.Fotos).HasField("fotos").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

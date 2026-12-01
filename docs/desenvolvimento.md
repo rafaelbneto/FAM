@@ -2,7 +2,7 @@
 
 ## Estágio atual
 
-A aplicação tem vitrine pública, perfis de vendedor, páginas de detalhe e autenticação com ASP.NET Core Identity. **Minha conta** permite alterar nome, e-mail de login e senha. **Meu espaço** reúne a edição do perfil e a gestão de produtos publicados e pausados. A solução ainda não inclui uma suíte de testes automatizados nem um pipeline de CI.
+A aplicação tem vitrine pública, perfis de vendedor, páginas de detalhe e autenticação com ASP.NET Core Identity. Comprador e vendedor usam a mesma conta: depois do cadastro, a pessoa volta para a vitrine e pode avaliar e denunciar produtos. Para vender, ela usa **Abrir ateliê**, no menu do usuário ou em Minha conta. **Minha conta** permite alterar nome, e-mail de login e senha. **Meu espaço** reúne a edição do perfil e a gestão de produtos publicados, pausados e suspensos. A solução ainda não inclui uma suíte de testes automatizados nem um pipeline de CI.
 
 ## Pré-requisitos
 
@@ -48,6 +48,29 @@ Edição e exclusão de perfil ou produto, assim como publicação e pausa de pr
 O perfil público está em `/lojas/{slug}`. Exibe cidade, UF e os contatos marcados para divulgação. O endereço completo fica na área autenticada. A conta pode ter um perfil por vez. O slug é definido na criação. Alterar o nome de exibição preserva o link público. Excluir o perfil também remove endereço, produtos e fotos.
 
 Ao digitar um CEP completo no formulário da loja, o servidor consulta o [ViaCEP](https://viacep.com.br/) por HTTPS. A consulta exige acesso de saída a esse domínio. O lojista pode corrigir os campos sugeridos ou preencher o endereço manualmente em caso de indisponibilidade.
+
+## Avaliações e denúncias
+
+Usuários logados avaliam produtos com 1 a 5 estrelas. Cada conta tem uma avaliação por produto, e enviar de novo substitui a nota. O vendedor não avalia nem denuncia os próprios produtos. A página do produto informa que as avaliações não são verificadas, porque a compra é combinada fora da plataforma.
+
+A denúncia fica no menu **⋮** da página do produto. Exige login e um motivo, e cada conta denuncia um produto uma única vez. Denúncias e avaliações aceitam até 10 envios a cada 10 minutos por conta. O produto é suspenso automaticamente quando recebe 5 denúncias em 1 hora, 15 em 24 horas ou 30 em 7 dias. Os limites ficam em `RegrasSuspensao`, no domínio.
+
+Um produto suspenso some da vitrine, do perfil, do link direto e das fotos públicas. O vendedor vê o aviso em Meu espaço e não consegue reativá-lo. Para pedir revisão, ele escreve para `suporte@feitoamao.com`, endereço fictício usado no projeto. Não há tela de administração: depois de analisar o caso, o administrador reativa o produto direto no banco:
+
+```sql
+UPDATE Produto
+SET SuspensoEm = NULL, ReativadoEm = SYSUTCDATETIME()
+WHERE Id = '<id do produto>' AND SuspensoEm IS NOT NULL;
+```
+
+`ReativadoEm` é obrigatório: as denúncias anteriores à reativação deixam de contar. Sem ele, uma única denúncia nova suspenderia o produto outra vez. Para consultar os produtos suspensos e o número de denúncias:
+
+```sql
+SELECT p.Id, p.Nome, p.SuspensoEm, COUNT(d.Id) AS Denuncias
+FROM Produto p LEFT JOIN Denuncia d ON d.ProdutoId = p.Id
+WHERE p.SuspensoEm IS NOT NULL
+GROUP BY p.Id, p.Nome, p.SuspensoEm;
+```
 
 ## Armazenamento de fotos
 

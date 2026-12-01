@@ -8,6 +8,14 @@
     <h3><a asp-controller="Produto" asp-action="Detalhe" asp-route-id="@Model.Id">@Model.Nome</a></h3>
     <div class="product-card-content">
         <strong class="product-price">@Model.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+        @if (Model.MediaAvaliacoes is { } media)
+        {
+            <p class="rating-card">
+                <span class="rating-stars" aria-hidden="true">★</span>
+                <span class="visually-hidden">Nota média</span> @RotulosCatalogo.FormatarMedia(media)
+                <span class="field-note">(@RotulosCatalogo.RotuloAvaliacoes(Model.TotalAvaliacoes))</span>
+            </p>
+        }
         <p class="field-note">
             <a class="seller-link" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@Model.Slug">@Model.Vendedor</a>
             · @Model.Cidade, @Model.Uf · @Model.Categoria.Rotulo()

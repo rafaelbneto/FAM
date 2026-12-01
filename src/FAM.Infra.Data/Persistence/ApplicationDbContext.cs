@@ -12,6 +12,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Loja> Lojas => Set<Loja>();
     public DbSet<Endereco> Enderecos => Set<Endereco>();
     public DbSet<Produto> Produtos => Set<Produto>();
+    public DbSet<Denuncia> Denuncias => Set<Denuncia>();
+    public DbSet<Avaliacao> Avaliacoes => Set<Avaliacao>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -22,5 +24,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
         builder.ApplyConfiguration(new ProdutoMap());
         builder.ApplyConfiguration(new FotoProdutoMap());
         builder.ApplyConfiguration(new EnderecoMap());
+        builder.ApplyConfiguration(new DenunciaMap());
+        builder.ApplyConfiguration(new AvaliacaoMap());
     }
 }

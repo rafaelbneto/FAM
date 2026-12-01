@@ -518,7 +518,7 @@ a.product-card-photo:hover { box-shadow: 0 0 0 1px var(--fam-input-line); }
 .atelier-header + .notice { margin-top: var(--fam-space-3); }
 .catalog-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   margin-block: var(--fam-space-4) var(--fam-space-5);
   padding-block: var(--fam-space-2);
 }
@@ -587,6 +587,73 @@ a.product-card-photo:hover { box-shadow: 0 0 0 1px var(--fam-input-line); }
 .gallery-thumbnails button:hover { border-color: var(--fam-input-line); }
 .gallery-thumbnails button[aria-pressed="true"] { border-color: var(--fam-green); }
 .gallery-thumbnails img { display: block; width: 3rem; aspect-ratio: 1; border-radius: var(--fam-space-1); object-fit: cover; }
+
+/* Mensagens gerais, denúncia e avaliações */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.page-notice .notice { margin-block: var(--fam-space-4) 0; }
+.product-detail-title { display: flex; align-items: start; justify-content: space-between; gap: var(--fam-space-2); }
+.more-menu { position: relative; flex: none; }
+.more-menu summary {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  color: var(--fam-muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  list-style: none;
+}
+.more-menu summary::-webkit-details-marker { display: none; }
+.more-menu summary:hover, .more-menu[open] summary { background: var(--fam-cream); color: var(--fam-ink); }
+.more-menu-items {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + var(--fam-space-1));
+  inset-inline-end: 0;
+  width: min(18rem, 80vw);
+  padding: var(--fam-space-3);
+  border: 1px solid var(--fam-line);
+  border-radius: var(--fam-control-radius);
+  background: var(--fam-white);
+  box-shadow: 0 4px 16px rgb(41 59 50 / 10%);
+}
+.report-form fieldset, .rating-form fieldset { margin: 0 0 var(--fam-space-3); padding: 0; border: 0; }
+.report-form legend, .rating-form legend { margin-bottom: var(--fam-space-1); font-weight: 700; }
+.report-form .check-label { min-height: 36px; font-size: .875rem; }
+.report-form .button { width: 100%; }
+.rating-stars { color: #b07d00; letter-spacing: .05em; }
+.rating-summary { display: inline-flex; gap: var(--fam-space-1); margin-bottom: var(--fam-space-1); color: var(--fam-muted); font-size: .9375rem; }
+.rating-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--fam-space-1); margin: var(--fam-space-1) 0 0; font-size: .875rem; }
+.product-reviews {
+  margin-top: var(--fam-space-6);
+  padding: clamp(var(--fam-space-4), 4vw, var(--fam-space-5));
+  border: 1px solid var(--fam-line);
+  border-radius: var(--fam-radius);
+  background: var(--fam-white);
+  scroll-margin-top: var(--fam-space-4);
+}
+.product-reviews h2 { margin-top: 0; }
+.rating-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--fam-space-2); font-size: 1.125rem; }
+.rating-disclaimer { padding: var(--fam-space-3); font-size: .875rem; }
+.rating-input { display: inline-flex; flex-direction: row-reverse; gap: var(--fam-space-1); }
+.rating-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rating-input label { color: var(--fam-line); font-size: 2rem; line-height: 1; cursor: pointer; }
+.rating-input label:hover, .rating-input label:hover ~ label,
+.rating-input input:checked ~ label { color: #b07d00; }
+.rating-input input:focus-visible + label { outline: 2px solid var(--fam-focus); outline-offset: 2px; border-radius: 4px; }
+.catalog-badge-danger { background: var(--fam-error-bg); color: var(--fam-error); }
+.suspension-help { margin-top: var(--fam-space-2); padding: var(--fam-space-2) var(--fam-space-3); border-radius: var(--fam-control-radius); background: var(--fam-error-bg); font-size: .875rem; }
+.suspension-help summary { color: var(--fam-error); font-weight: 700; cursor: pointer; }
+.suspension-help p { margin: var(--fam-space-2) 0 0; overflow-wrap: anywhere; }
 
 @media (max-width: 60rem) {
   .catalog-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }

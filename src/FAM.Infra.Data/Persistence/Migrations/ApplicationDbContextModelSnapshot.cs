@@ -22,6 +22,72 @@ namespace FAM.Infra.Data.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("FAM.Domain.Entities.Avaliacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AtualizadaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CriadaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Nota")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ProdutoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("Avaliacao", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Avaliacao_Nota", "[Nota] BETWEEN 1 AND 5");
+                        });
+                });
+
+            modelBuilder.Entity("FAM.Domain.Entities.Denuncia", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CriadaEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Motivo")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ProdutoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("UsuarioId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.HasIndex("ProdutoId", "CriadaEm");
+
+                    b.HasIndex("ProdutoId", "UsuarioId")
+                        .IsUnique();
+
+                    b.ToTable("Denuncia", (string)null);
+                });
+
             modelBuilder.Entity("FAM.Domain.Entities.Endereco", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,6 +269,12 @@ namespace FAM.Infra.Data.Persistence.Migrations
 
                     b.Property<bool>("Publicado")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ReativadoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("SuspensoEm")
+                        .HasColumnType("datetime2");
 
                     b.Property<byte[]>("Versao")
                         .IsConcurrencyToken()
@@ -436,6 +508,36 @@ namespace FAM.Infra.Data.Persistence.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("FAM.Domain.Entities.Avaliacao", b =>
+                {
+                    b.HasOne("FAM.Domain.Entities.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FAM.Infra.Data.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FAM.Domain.Entities.Denuncia", b =>
+                {
+                    b.HasOne("FAM.Domain.Entities.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("ProdutoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FAM.Infra.Data.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FAM.Domain.Entities.Endereco", b =>

@@ -9,14 +9,21 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
 {
     private const string Comparacao = "Latin1_General_100_CI_AI";
 
-    private static IQueryable<CardComVersao> ProjetarCards(IQueryable<Produto> produtos) =>
+    /// <summary>Produtos que o público pode ver: publicados pelo artesão e não suspensos por denúncias.</summary>
+    internal static IQueryable<Produto> Visiveis(IQueryable<Produto> produtos) =>
+        produtos.Where(produto => produto.Publicado && produto.SuspensoEm == null);
+
+    private IQueryable<CardComVersao> ProjetarCards(IQueryable<Produto> produtos) =>
         produtos.Select(produto => new CardComVersao
         {
             Card = new CardProduto(produto.Id, produto.Nome, produto.Categoria, produto.Preco, produto.Disponibilidade,
                 produto.Personalizavel, produto.Publicado, produto.Fotos.OrderBy(foto => foto.Ordem)
                     .Select(foto => (Guid?)foto.Id).FirstOrDefault(),
                 produto.Loja.NomeFantasia, produto.Loja.Slug, produto.Loja.Endereco.Cidade, produto.Loja.Endereco.Uf,
-                produto.LojaId, produto.Loja.FotoChave != null),
+                produto.LojaId, produto.Loja.FotoChave != null, produto.SuspensoEm != null,
+                contexto.Avaliacoes.Where(avaliacao => avaliacao.ProdutoId == produto.Id)
+                    .Average(avaliacao => (double?)avaliacao.Nota),
+                contexto.Avaliacoes.Count(avaliacao => avaliacao.ProdutoId == produto.Id)),
             Versao = produto.Versao
         });
 
@@ -28,7 +35,7 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
 
     public async Task<Vitrine> BuscarVitrineAsync(FiltrosCatalogo filtros, CancellationToken ct)
     {
-        var publicados = contexto.Produtos.Where(produto => produto.Publicado);
+        var publicados = Visiveis(contexto.Produtos);
         var locais = await publicados.Select(produto => new { produto.Loja.Endereco.Cidade, produto.Loja.Endereco.Uf })
             .Distinct().OrderBy(local => local.Cidade).ThenBy(local => local.Uf)
             .Select(local => new LocalCatalogo(local.Cidade, local.Uf)).ToListAsync(ct);
@@ -45,6 +52,8 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
                 produto.Loja.Endereco.Uf == selecionado.Uf);
         if (filtros.Personalizacao)
             consulta = consulta.Where(produto => produto.Personalizavel);
+        if (filtros.Encomendas)
+            consulta = consulta.Where(produto => produto.Loja.AceitaEncomendas);
 
         var total = await consulta.CountAsync(ct);
         var pagina = Math.Clamp(filtros.Pagina, 1, Math.Max(1, (total + FiltrosCatalogo.TamanhoPagina - 1) / FiltrosCatalogo.TamanhoPagina));
@@ -55,7 +64,7 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
     }
 
     public async Task<IReadOnlyList<CardProduto>> ListarPublicadosDoVendedorAsync(Guid lojaId, CancellationToken ct) =>
-        await ProjetarCards(contexto.Produtos.Where(produto => produto.LojaId == lojaId && produto.Publicado)
+        await ProjetarCards(Visiveis(contexto.Produtos).Where(produto => produto.LojaId == lojaId)
             .OrderBy(produto => produto.Nome).ThenBy(produto => produto.Id))
             .Select(produto => produto.Card).ToListAsync(ct);
 
@@ -70,11 +79,15 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
     public async Task<DetalheProduto?> BuscarDetalheAsync(Guid id, CancellationToken ct)
     {
         var detalhe = await (
-            from produto in contexto.Produtos.AsSingleQuery()
-            where produto.Id == id && produto.Publicado
+            from produto in Visiveis(contexto.Produtos.AsSingleQuery())
+            where produto.Id == id
             join perfil in LojaRepository.ProjetarPublicas(contexto.Lojas) on produto.LojaId equals perfil.Id
             select new
             {
+                ProprietarioId = produto.Loja.UsuarioId,
+                MediaAvaliacoes = contexto.Avaliacoes.Where(avaliacao => avaliacao.ProdutoId == produto.Id)
+                    .Average(avaliacao => (double?)avaliacao.Nota),
+                TotalAvaliacoes = contexto.Avaliacoes.Count(avaliacao => avaliacao.ProdutoId == produto.Id),
                 produto.Id,
                 produto.Nome,
                 produto.Categoria,
@@ -93,8 +106,9 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
         var card = new CardProduto(detalhe.Id, detalhe.Nome, detalhe.Categoria, detalhe.Preco,
             detalhe.Disponibilidade, detalhe.Personalizavel, detalhe.Publicado,
             detalhe.Fotos.Select(id => (Guid?)id).FirstOrDefault(),
-            vendedor.NomeFantasia, vendedor.Slug, vendedor.Cidade, vendedor.Uf, vendedor.Id, vendedor.TemFoto);
-        return new DetalheProduto(card, detalhe.Descricao, detalhe.Fotos, vendedor);
+            vendedor.NomeFantasia, vendedor.Slug, vendedor.Cidade, vendedor.Uf, vendedor.Id, vendedor.TemFoto,
+            false, detalhe.MediaAvaliacoes, detalhe.TotalAvaliacoes);
+        return new DetalheProduto(card, detalhe.Descricao, detalhe.Fotos, vendedor, detalhe.ProprietarioId);
     }
 
     public Task<Produto?> BuscarDoProprietarioAsync(Guid id, string usuarioId, CancellationToken ct) =>
@@ -105,7 +119,8 @@ public sealed class CatalogoRepository(ApplicationDbContext contexto) : ICatalog
         contexto.Lojas.Where(loja => loja.UsuarioId == usuarioId).Select(loja => (Guid?)loja.Id).SingleOrDefaultAsync(ct);
 
     public Task<bool> PodeVerFotoAsync(Guid id, string? usuarioId, CancellationToken ct) =>
-        contexto.Produtos.AnyAsync(produto => (produto.Publicado || produto.Loja.UsuarioId == usuarioId) &&
+        contexto.Produtos.AnyAsync(produto =>
+            ((produto.Publicado && produto.SuspensoEm == null) || produto.Loja.UsuarioId == usuarioId) &&
             produto.Fotos.Any(foto => foto.Id == id), ct);
 
     public void Adicionar(Produto produto) => contexto.Produtos.Add(produto);

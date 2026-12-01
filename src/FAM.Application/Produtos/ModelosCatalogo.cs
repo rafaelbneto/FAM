@@ -17,14 +17,16 @@ public sealed record SalvarProduto(DadosProduto Dados, IReadOnlyList<ReferenciaF
 
 public sealed record LocalCatalogo(string Cidade, string Uf);
 public sealed record FiltrosCatalogo(string? Busca, CategoriaProduto? Categoria, string? Local, bool Personalizacao,
-    int Pagina = 1)
+    bool Encomendas = false, int Pagina = 1)
 {
     public const int TamanhoPagina = 24;
 }
 public sealed record CardProduto(Guid Id, string Nome, CategoriaProduto Categoria, decimal Preco,
     DisponibilidadeProduto Disponibilidade, bool Personalizavel, bool Publicado, Guid? FotoId,
-    string Vendedor, string Slug, string Cidade, string Uf, Guid LojaId, bool VendedorTemFoto);
-public sealed record DetalheProduto(CardProduto Produto, string Descricao, IReadOnlyList<Guid> Fotos, LojaPublica Vendedor);
+    string Vendedor, string Slug, string Cidade, string Uf, Guid LojaId, bool VendedorTemFoto,
+    bool Suspenso, double? MediaAvaliacoes, int TotalAvaliacoes);
+public sealed record DetalheProduto(CardProduto Produto, string Descricao, IReadOnlyList<Guid> Fotos, LojaPublica Vendedor,
+    string ProprietarioId);
 public sealed record Vitrine(FiltrosCatalogo Filtros, IReadOnlyList<CardProduto> Produtos,
     IReadOnlyList<LocalCatalogo> Locais, int Total);
 public sealed record ProdutoEmEdicao(Guid Id, DadosProduto Dados, IReadOnlyList<Guid> Fotos, string Versao);
