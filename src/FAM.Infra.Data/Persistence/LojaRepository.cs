@@ -11,6 +11,9 @@ public sealed class LojaRepository(ApplicationDbContext contexto) : ILojaReposit
         contexto.Lojas.Include(loja => loja.Endereco)
             .SingleOrDefaultAsync(loja => loja.UsuarioId == usuarioId, cancellationToken);
 
+    public Task<bool> ExisteDoProprietarioAsync(string usuarioId, CancellationToken cancellationToken) =>
+        contexto.Lojas.AnyAsync(loja => loja.UsuarioId == usuarioId, cancellationToken);
+
     internal static IQueryable<LojaPublica> ProjetarPublicas(IQueryable<Loja> lojas) =>
         lojas.Select(loja => new LojaPublica
         {

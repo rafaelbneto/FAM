@@ -14,6 +14,9 @@ public sealed class LojaService(ILojaRepository lojas, IArquivoImagens imagens)
         return loja is null ? null : new LojaPrivada(loja.Id, loja.Slug, PerfilLoja.DaLoja(loja), loja.FotoChave != null, Convert.ToBase64String(loja.Versao));
     }
 
+    public Task<bool> PossuiAtelieAsync(string usuarioId, CancellationToken cancellationToken) =>
+        lojas.ExisteDoProprietarioAsync(usuarioId, cancellationToken);
+
     public Task<LojaPublica?> BuscarPublicaAsync(string slug, CancellationToken cancellationToken) =>
         lojas.BuscarPublicaAsync(slug, cancellationToken);
 

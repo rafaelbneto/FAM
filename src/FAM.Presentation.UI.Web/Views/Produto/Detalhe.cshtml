@@ -1,8 +1,13 @@
 @using FAM.Application.Produtos
 @model DetalheProduto
+@using System.Security.Claims
 @{
     var produto = Model.Produto;
     ViewData["Title"] = produto.Nome;
+    var usuarioId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var proprietario = usuarioId is not null && usuarioId == Model.ProprietarioId;
+    var minhaNota = ViewData["MinhaNota"] as int?;
+    var paginaAtual = Url.Action("Detalhe", new { id = produto.Id });
 }
 <nav class="shop-breadcrumb" aria-label="Caminho">
     <a asp-controller="Home" asp-action="Index" asp-fragment="vitrine">Vitrine</a> / <span>@produto.Categoria.Rotulo()</span>
@@ -24,8 +29,46 @@
         }
     </div>
     <div class="product-detail-copy">
-        <h1>@produto.Nome</h1>
+        <div class="product-detail-title">
+            <h1>@produto.Nome</h1>
+            @if (!proprietario)
+            {
+                <details class="more-menu" id="denunciar">
+                    <summary aria-label="Mais opções" title="Mais opções"><span aria-hidden="true">⋮</span></summary>
+                    <div class="more-menu-items">
+                        @if (usuarioId is null)
+                        {
+                            <a class="nav-link" asp-controller="Conta" asp-action="Login" asp-route-returnUrl="@paginaAtual">Entre para denunciar este anúncio</a>
+                        }
+                        else
+                        {
+                            <form class="report-form" asp-action="Denunciar" asp-route-id="@produto.Id" method="post">
+                                <fieldset>
+                                    <legend>Denunciar anúncio</legend>
+                                    @foreach (var motivo in RotulosCatalogo.MotivosDenuncia)
+                                    {
+                                        <label class="check-label"><input type="radio" name="motivo" value="@motivo" required /> @motivo.Rotulo()</label>
+                                    }
+                                </fieldset>
+                                <button class="button button-danger-outline" type="submit">Enviar denúncia</button>
+                            </form>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
         <strong class="product-price">@produto.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
+        <a class="rating-summary" href="#avaliacoes">
+            @if (produto.MediaAvaliacoes is { } media)
+            {
+                <span class="rating-stars" aria-hidden="true">★</span>
+                <span>@RotulosCatalogo.FormatarMedia(media) · @RotulosCatalogo.RotuloAvaliacoes(produto.TotalAvaliacoes)</span>
+            }
+            else
+            {
+                <span>Ainda sem avaliações</span>
+            }
+        </a>
         <p class="field-note">
             <a class="seller-link" asp-controller="Loja" asp-action="Perfil" asp-route-slug="@produto.Slug">@produto.Vendedor</a>
             · @produto.Cidade, @produto.Uf
@@ -51,6 +94,49 @@
         <p class="shop-bio">@Model.Descricao</p>
     </div>
 </article>
+<section class="product-reviews" id="avaliacoes" aria-labelledby="avaliacoes-titulo">
+    <h2 id="avaliacoes-titulo">Avaliações</h2>
+    @if (produto.MediaAvaliacoes is { } mediaGeral)
+    {
+        <p class="rating-total">
+            <span class="rating-stars" aria-hidden="true">@(new string('★', (int)Math.Round(mediaGeral)))@(new string('☆', 5 - (int)Math.Round(mediaGeral)))</span>
+            <strong>@RotulosCatalogo.FormatarMedia(mediaGeral) de 5</strong>
+            <span class="field-note">(@RotulosCatalogo.RotuloAvaliacoes(produto.TotalAvaliacoes))</span>
+        </p>
+    }
+    else
+    {
+        <p class="field-note">Este produto ainda não recebeu avaliações.</p>
+    }
+    <p class="notice rating-disclaimer">
+        As avaliações são feitas por usuários cadastrados e <strong>não são verificadas</strong>. Como a compra é combinada
+        diretamente com o artesão, fora do Feito à Mão, não é possível confirmar se quem avaliou comprou a peça.
+    </p>
+    @if (usuarioId is null)
+    {
+        <p><a class="button button-secondary" asp-controller="Conta" asp-action="Login" asp-route-returnUrl="@paginaAtual">Entre para avaliar</a></p>
+    }
+    else if (proprietario)
+    {
+        <p class="field-note">Você não pode avaliar um produto do seu próprio ateliê.</p>
+    }
+    else
+    {
+        <form class="rating-form" asp-action="Avaliar" asp-route-id="@produto.Id" method="post">
+            <fieldset>
+                <legend>@(minhaNota is null ? "Dê sua nota" : "Sua nota")</legend>
+                <div class="rating-input">
+                    @for (var estrela = 5; estrela >= 1; estrela--)
+                    {
+                        <input type="radio" id="nota-@estrela" name="nota" value="@estrela" checked="@(minhaNota == estrela)" required />
+                        <label for="nota-@estrela" title="@estrela de 5"><span class="visually-hidden">@estrela de 5 estrelas</span><span aria-hidden="true">★</span></label>
+                    }
+                </div>
+            </fieldset>
+            <button class="button" type="submit">@(minhaNota is null ? "Enviar avaliação" : "Atualizar avaliação")</button>
+        </form>
+    }
+</section>
 <partial name="_ContatosVendedor" model="@(new ContatosVendedor(Model.Vendedor, produto.Nome))" />
 @section Scripts {
     <script src="~/js/produto-galeria.js" asp-append-version="true" defer></script>

@@ -23,7 +23,14 @@
                         <summary class="button button-header">Menu do usuário</summary>
                         <div class="user-menu-items">
                             <a class="nav-link" asp-controller="Conta" asp-action="MinhaConta">Minha conta</a>
-                            <a class="nav-link" asp-route="MeuEspaco">Meu espaço</a>
+                            @if (await Context.PossuiAtelieAsync())
+                            {
+                                <a class="nav-link" asp-route="MeuEspaco">Meu espaço</a>
+                            }
+                            else
+                            {
+                                <a class="nav-link" asp-controller="Loja" asp-action="Criar">Abrir ateliê</a>
+                            }
                             <form asp-controller="Conta" asp-action="Sair" method="post">
                                 <button class="button button-secondary" type="submit">Sair</button>
                             </form>
@@ -39,6 +46,12 @@
         </div>
     </header>
     <main id="conteudo" class="site-main @(ViewData["Inicio"] is true ? "site-main-home" : "site-container")" tabindex="-1">
+        @if (TempData["Mensagem"] is string mensagemGeral)
+        {
+            <div class="@(ViewData["Inicio"] is true ? "site-container" : null) page-notice">
+                <p class="notice" role="status">@mensagemGeral</p>
+            </div>
+        }
         @RenderBody()
     </main>
     <footer class="site-footer">

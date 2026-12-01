@@ -33,6 +33,19 @@
         </fieldset>
         <button class="button" type="submit">Salvar dados</button>
     </form>
+    <section class="account-security" aria-labelledby="atelie-titulo">
+        <h2 id="atelie-titulo">Ateliê</h2>
+        @if (await Context.PossuiAtelieAsync())
+        {
+            <p class="field-note">Seu ateliê está aberto. Gerencie o perfil público e os produtos em Meu espaço.</p>
+            <a class="button button-secondary" asp-controller="Loja" asp-action="MinhaLoja">Ir para Meu espaço</a>
+        }
+        else
+        {
+            <p class="field-note">Quer vender suas peças? Abra seu ateliê para criar um perfil público e publicar produtos na vitrine.</p>
+            <a class="button" asp-controller="Loja" asp-action="Criar">Abrir ateliê</a>
+        }
+    </section>
     <section class="account-security" aria-labelledby="seguranca-titulo">
         <h2 id="seguranca-titulo">Segurança</h2>
         <a class="button button-secondary" asp-action="AlterarSenha">Alterar senha</a>

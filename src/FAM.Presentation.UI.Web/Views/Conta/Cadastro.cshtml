@@ -26,6 +26,11 @@
                 <small id="senha-hint">Use pelo menos 6 caracteres, com maiúscula, minúscula, número e símbolo.</small>
                 <span asp-validation-for="Senha" id="senha-error"></span>
             </div>
+            <div class="field">
+                <label asp-for="ConfirmacaoSenha">Confirme a senha</label>
+                <input asp-for="ConfirmacaoSenha" type="password" autocomplete="new-password" required aria-describedby="confirmacao-error" />
+                <span asp-validation-for="ConfirmacaoSenha" id="confirmacao-error"></span>
+            </div>
             <button class="button" type="submit">Criar conta</button>
         </form>
 

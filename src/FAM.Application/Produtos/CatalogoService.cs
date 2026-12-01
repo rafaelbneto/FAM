@@ -112,6 +112,8 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
 
         if (Convert.ToBase64String(produto.Versao) != versao)
             return ResultadoProduto.Conflito;
+        if (publicado && produto.Suspenso)
+            return ResultadoProduto.Suspenso;
 
         repositorio.MarcarEdicao(produto, produto.Versao);
         produto.DefinirPublicacao(publicado);
@@ -139,4 +141,4 @@ public sealed class CatalogoService(ICatalogoRepository repositorio, IArquivoIma
     }
 }
 
-public enum ResultadoProduto { Sucesso, NaoEncontrado, Conflito, FotosInvalidas, DadosInvalidos }
+public enum ResultadoProduto { Sucesso, NaoEncontrado, Conflito, FotosInvalidas, DadosInvalidos, Suspenso }

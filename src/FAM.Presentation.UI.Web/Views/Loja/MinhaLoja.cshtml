@@ -3,7 +3,9 @@
 @{
     ViewData["Title"] = "Meu espaço";
     var loja = Model.Loja;
-    var publicados = Model.Produtos.Count(p => p.Card.Publicado);
+    var publicados = Model.Produtos.Count(p => p.Card.Publicado && !p.Card.Suspenso);
+    var suspensos = Model.Produtos.Count(p => p.Card.Suspenso);
+    const string emailSuporte = "suporte@feitoamao.com";
 }
 <div class="seller-panel">
     <header class="atelier-header">
@@ -15,13 +17,13 @@
             }
             else
             {
-                <p>Crie seu perfil público para apresentar seu trabalho e publicar produtos.</p>
+                <p>Abra seu ateliê para criar um perfil público e publicar produtos.</p>
             }
         </div>
         <div class="atelier-header-actions">
             @if (loja is null)
             {
-                <a class="button" asp-action="Criar">Criar perfil</a>
+                <a class="button" asp-action="Criar">Abrir ateliê</a>
             }
             else
             {
@@ -50,7 +52,11 @@
 
         <dl class="catalog-stats">
             <div><dt>Produtos publicados</dt><dd>@publicados</dd></div>
-            <div><dt>Produtos pausados</dt><dd>@(Model.Produtos.Count - publicados)</dd></div>
+            <div><dt>Produtos pausados</dt><dd>@(Model.Produtos.Count - publicados - suspensos)</dd></div>
+            @if (suspensos > 0)
+            {
+                <div><dt>Suspensos por denúncias</dt><dd>@suspensos</dd></div>
+            }
             <div><dt>Encomendas personalizadas</dt><dd>@(loja.Perfil.AceitaEncomendas ? "Sim" : "Não")</dd></div>
         </dl>
 
@@ -77,17 +83,39 @@
                             <div class="product-card-content">
                                 <div class="atelier-product-status">
                                     <strong class="product-price">@produto.Preco.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</strong>
-                                    <span class="catalog-badge @(produto.Publicado ? "" : "catalog-badge-muted")">@(produto.Publicado ? "Publicado" : "Pausado")</span>
+                                    @if (produto.Suspenso)
+                                    {
+                                        <span class="catalog-badge catalog-badge-danger">Suspenso por denúncias</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="catalog-badge @(produto.Publicado ? "" : "catalog-badge-muted")">@(produto.Publicado ? "Publicado" : "Pausado")</span>
+                                    }
                                 </div>
+                                @if (produto.Suspenso)
+                                {
+                                    <details class="suspension-help">
+                                        <summary>Como reativar este produto?</summary>
+                                        <p>
+                                            Ele saiu da vitrine depois de receber muitas denúncias e só pode voltar após análise.
+                                            Envie um e-mail para <a href="@($"mailto:{emailSuporte}?subject={Uri.EscapeDataString($"Revisão do produto {produto.Id}")}")">@emailSuporte</a>
+                                            informando o nome da peça e o código abaixo.
+                                        </p>
+                                        <p class="field-note">Código: @produto.Id</p>
+                                    </details>
+                                }
                                 <div class="atelier-product-actions">
                                     <a class="button button-secondary" asp-controller="Produto" asp-action="Editar" asp-route-id="@produto.Id"
                                        aria-label="Editar @produto.Nome">Editar</a>
-                                    <form asp-controller="Produto" asp-action="Publicacao" asp-route-id="@produto.Id" method="post">
-                                        <input name="versao" type="hidden" value="@item.Versao" />
-                                        <input name="publicado" type="hidden" value="@(!produto.Publicado ? "true" : "false")" />
-                                        <button class="button button-secondary" type="submit"
-                                                aria-label="@(produto.Publicado ? "Pausar" : "Reativar") @produto.Nome">@(produto.Publicado ? "Pausar" : "Reativar")</button>
-                                    </form>
+                                    @if (!produto.Suspenso)
+                                    {
+                                        <form asp-controller="Produto" asp-action="Publicacao" asp-route-id="@produto.Id" method="post">
+                                            <input name="versao" type="hidden" value="@item.Versao" />
+                                            <input name="publicado" type="hidden" value="@(!produto.Publicado ? "true" : "false")" />
+                                            <button class="button button-secondary" type="submit"
+                                                    aria-label="@(produto.Publicado ? "Pausar" : "Reativar") @produto.Nome">@(produto.Publicado ? "Pausar" : "Reativar")</button>
+                                        </form>
+                                    }
                                     <a class="button button-danger-outline" asp-controller="Produto" asp-action="Excluir" asp-route-id="@produto.Id"
                                        aria-label="Excluir @produto.Nome">Excluir</a>
                                 </div>

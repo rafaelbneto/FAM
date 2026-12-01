@@ -2,6 +2,10 @@ namespace FAM.Application.Contas;
 
 public interface IContaService
 {
+    /// <summary>
+    /// Cria a conta e, quando não há erros, já inicia a sessão do novo usuário.
+    /// A mesma conta serve para comprar, avaliar, denunciar e, se a pessoa quiser, abrir um ateliê.
+    /// </summary>
     Task<IReadOnlyList<ErroCadastro>> CadastrarAsync(string nome, string email, string senha);
     Task<bool> EntrarAsync(string email, string senha);
     Task SairAsync();

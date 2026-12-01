@@ -1,10 +1,14 @@
 using System.Security.Claims;
+using FAM.Application.Avaliacoes;
+using FAM.Application.Denuncias;
 using FAM.Application.Imagens;
 using FAM.Application.Lojas;
 using FAM.Application.Produtos;
 using FAM.Presentation.UI.Web.Models;
 using Microsoft.AspNetCore.Authorization;
+using FAM.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FAM.Presentation.UI.Web.Controllers;
 
@@ -17,10 +21,57 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
 
     [AllowAnonymous]
     [HttpGet("/produtos/{id:guid}")]
-    public async Task<IActionResult> Detalhe(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Detalhe(Guid id, [FromServices] AvaliacaoService avaliacoes, CancellationToken ct)
     {
         var produto = await catalogo.BuscarDetalheAsync(id, ct);
-        return produto is null ? NotFound() : View(produto);
+        if (produto is null)
+            return NotFound();
+
+        if (User.FindFirstValue(ClaimTypes.NameIdentifier) is { } usuarioId)
+            ViewData["MinhaNota"] = await avaliacoes.BuscarMinhaNotaAsync(id, usuarioId, ct);
+        return View(produto);
+    }
+
+    [HttpPost("/produtos/{id:guid}/denuncia")]
+    [EnableRateLimiting(LimitesRequisicao.Interacoes)]
+    public async Task<IActionResult> Denunciar([FromRoute] Guid id, [FromForm] MotivoDenuncia? motivo,
+        [FromServices] DenunciaService denuncias, CancellationToken ct)
+    {
+        var resultado = await denuncias.RegistrarAsync(id, UsuarioId, motivo, ct);
+        TempData["Mensagem"] = resultado switch
+        {
+            ResultadoDenuncia.Registrada or ResultadoDenuncia.ProdutoSuspenso =>
+                "Recebemos sua denúncia. Obrigado por ajudar a manter o Feito à Mão confiável.",
+            ResultadoDenuncia.JaDenunciado => "Você já denunciou este produto. Obrigado!",
+            ResultadoDenuncia.ProprioProduto => "Você não pode denunciar um produto do seu próprio ateliê.",
+            ResultadoDenuncia.MotivoInvalido => "Escolha o motivo da denúncia.",
+            _ => "Este produto não está mais disponível."
+        };
+
+        // Um produto suspenso ou indisponível deixa de abrir para o público: volta para a vitrine.
+        return resultado is ResultadoDenuncia.ProdutoSuspenso or ResultadoDenuncia.NaoEncontrado
+            ? RedirectToAction(nameof(HomeController.Index), "Home")
+            : RedirectToAction(nameof(Detalhe), new { id });
+    }
+
+    [HttpPost("/produtos/{id:guid}/avaliacao")]
+    [EnableRateLimiting(LimitesRequisicao.Interacoes)]
+    public async Task<IActionResult> Avaliar([FromRoute] Guid id, [FromForm] int? nota,
+        [FromServices] AvaliacaoService avaliacoes, CancellationToken ct)
+    {
+        var resultado = await avaliacoes.AvaliarAsync(id, UsuarioId, nota, ct);
+        TempData["Mensagem"] = resultado switch
+        {
+            ResultadoAvaliacao.Registrada => "Obrigado! Sua avaliação foi registrada.",
+            ResultadoAvaliacao.Atualizada => "Sua avaliação foi atualizada.",
+            ResultadoAvaliacao.ProprioProduto => "Você não pode avaliar um produto do seu próprio ateliê.",
+            ResultadoAvaliacao.NotaInvalida => "Escolha de 1 a 5 estrelas para avaliar.",
+            _ => "Este produto não está mais disponível."
+        };
+
+        return resultado == ResultadoAvaliacao.NaoEncontrado
+            ? RedirectToAction(nameof(HomeController.Index), "Home")
+            : RedirectToAction(nameof(Detalhe), new { id });
     }
 
     [AllowAnonymous]
@@ -163,8 +214,13 @@ public sealed class ProdutoController(CatalogoService catalogo, LojaService loja
         if (resultado == ResultadoProduto.NaoEncontrado)
             return NotFound();
 
-        TempData["LojaMensagem"] = resultado == ResultadoProduto.Sucesso
-            ? mensagem : "O produto foi alterado em outra sessão. Confira o estado atual antes de tentar novamente.";
+        TempData["LojaMensagem"] = resultado switch
+        {
+            ResultadoProduto.Sucesso => mensagem,
+            ResultadoProduto.Suspenso =>
+                "Este produto está suspenso por denúncias. Para reativá-lo, entre em contato com o suporte.",
+            _ => "O produto foi alterado em outra sessão. Confira o estado atual antes de tentar novamente."
+        };
         return RedirectToRoute("MeuEspaco");
     }
 }
