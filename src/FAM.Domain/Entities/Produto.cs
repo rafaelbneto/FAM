@@ -74,7 +74,21 @@ public sealed class Produto
         }
     }
 
-    public void DefinirPublicacao(bool publicado) => Publicado = publicado;
+    /// <summary>Momento em que o produto foi suspenso automaticamente por denúncias. Nulo quando não está suspenso.</summary>
+    public DateTime? SuspensoEm { get; private set; }
+
+    /// <summary>Momento da última reativação feita pelo administrador. Denúncias anteriores deixam de contar.</summary>
+    public DateTime? ReativadoEm { get; private set; }
+
+    public bool Suspenso => SuspensoEm is not null;
+
+    public void DefinirPublicacao(bool publicado)
+    {
+        if (publicado && Suspenso)
+            throw new InvalidOperationException("Um produto suspenso por denúncias só pode ser reativado pelo administrador.");
+
+        Publicado = publicado;
+    }
 }
 
 public sealed class FotoProduto

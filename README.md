@@ -2,7 +2,7 @@
 
 O Feito à Mão é uma aplicação web para artesãos independentes apresentarem seu trabalho e para quem procura artesanato conhecer quem produz.
 
-A vitrine pública permite buscar produtos, conhecer quem os produz e entrar em contato pelos canais divulgados. Em **Meu espaço**, o vendedor pode criar seu perfil e publicar, editar, pausar, reativar ou excluir seus produtos.
+A vitrine pública permite buscar produtos, conhecer quem os produz e entrar em contato pelos canais divulgados. Com uma conta, a pessoa avalia produtos com estrelas e denuncia anúncios suspeitos. Para vender, ela abre um ateliê e, em **Meu espaço**, publica, edita, pausa, reativa ou exclui seus produtos.
 
 ## Desenvolvimento local
 

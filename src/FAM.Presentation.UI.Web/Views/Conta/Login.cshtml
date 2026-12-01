@@ -7,11 +7,6 @@
     <div class="auth-card-form">
         <h1 id="auth-title">Entre na sua conta</h1>
 
-        @if (TempData["ContaCriada"] is true)
-        {
-            <p class="notice" role="status">Conta criada com sucesso. Entre com seu e-mail e senha.</p>
-        }
-
         <form class="auth-form" asp-controller="Conta" asp-action="Login" method="post">
             <input asp-for="ReturnUrl" type="hidden" />
             <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>

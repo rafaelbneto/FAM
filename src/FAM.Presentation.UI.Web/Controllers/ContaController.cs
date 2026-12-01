@@ -26,8 +26,9 @@ public sealed class ContaController(IContaService contas) : Controller
             var erros = await contas.CadastrarAsync(modelo.Nome, modelo.Email, modelo.Senha);
             if (erros.Count == 0)
             {
-                TempData["ContaCriada"] = true;
-                return RedirectToAction(nameof(Login), new { returnUrl = modelo.ReturnUrl });
+                return modelo.ReturnUrl is not null
+                    ? LocalRedirect(modelo.ReturnUrl)
+                    : RedirectToAction(nameof(HomeController.Index), "Home");
             }
 
             foreach (var erro in erros)
@@ -37,7 +38,9 @@ public sealed class ContaController(IContaService contas) : Controller
         }
 
         modelo.Senha = string.Empty;
+        modelo.ConfirmacaoSenha = string.Empty;
         ModelState.SetModelValue(nameof(modelo.Senha), null, null);
+        ModelState.SetModelValue(nameof(modelo.ConfirmacaoSenha), null, null);
         return View(nameof(Cadastro), modelo);
     }
 

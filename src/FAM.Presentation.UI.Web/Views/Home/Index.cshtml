@@ -13,14 +13,18 @@
             <p>Conheça artesãos independentes e descubra peças feitas à mão.</p>
             <div class="shop-actions">
                 <a class="button" href="#vitrine">Explorar vitrine</a>
-                @if (User.Identity?.IsAuthenticated == true)
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="home-signup" asp-controller="Conta" asp-action="Cadastro"
+                       asp-route-returnUrl="@Url.Action("Criar", "Loja")">Quero divulgar meu trabalho</a>
+                }
+                else if (await Context.PossuiAtelieAsync())
                 {
                     <a class="home-signup" asp-route="MeuEspaco">Meu espaço</a>
                 }
                 else
                 {
-                    <a class="home-signup" asp-controller="Conta" asp-action="Cadastro"
-                       asp-route-returnUrl="@Url.RouteUrl("MeuEspaco")">Quero divulgar meu trabalho</a>
+                    <a class="home-signup" asp-controller="Loja" asp-action="Criar">Abrir meu ateliê</a>
                 }
             </div>
         </div>
@@ -35,13 +39,13 @@
     <h2 id="vitrine" tabindex="-1">Vitrine de produtos</h2>
     <nav class="catalog-categories" aria-label="Categorias de produtos">
         <a asp-action="Index" asp-fragment="vitrine" asp-route-busca="@Model.Filtros.Busca"
-           asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao"
+           asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao" asp-route-encomendas="@Model.Filtros.Encomendas"
            aria-current="@(Model.Filtros.Categoria is null ? "true" : null)">Todas</a>
         @foreach (var categoria in categorias)
         {
             <a asp-action="Index" asp-fragment="vitrine" asp-route-categoria="@categoria"
                asp-route-busca="@Model.Filtros.Busca" asp-route-local="@Model.Filtros.Local"
-               asp-route-personalizacao="@Model.Filtros.Personalizacao"
+               asp-route-personalizacao="@Model.Filtros.Personalizacao" asp-route-encomendas="@Model.Filtros.Encomendas"
                aria-current="@(categoria == Model.Filtros.Categoria ? "true" : null)">@categoria.Rotulo()</a>
         }
     </nav>
@@ -75,6 +79,9 @@
             <label class="check-label">
                 <input type="checkbox" name="personalizacao" value="true" checked="@Model.Filtros.Personalizacao" /> Aceita personalização
             </label>
+            <label class="check-label">
+                <input type="checkbox" name="encomendas" value="true" checked="@Model.Filtros.Encomendas" /> Artesão aceita encomendas
+            </label>
             <button class="button" type="submit">Filtrar</button>
         </div>
     </form>
@@ -103,13 +110,13 @@
                 {
                     <a class="button button-secondary" asp-action="Index" asp-fragment="vitrine" asp-route-pagina="@(pagina - 1)"
                        asp-route-busca="@Model.Filtros.Busca" asp-route-categoria="@Model.Filtros.Categoria"
-                       asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao">Anterior</a>
+                       asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao" asp-route-encomendas="@Model.Filtros.Encomendas">Anterior</a>
                 }
                 @if (pagina < totalPaginas)
                 {
                     <a class="button button-secondary" asp-action="Index" asp-fragment="vitrine" asp-route-pagina="@(pagina + 1)"
                        asp-route-busca="@Model.Filtros.Busca" asp-route-categoria="@Model.Filtros.Categoria"
-                       asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao">Próxima</a>
+                       asp-route-local="@Model.Filtros.Local" asp-route-personalizacao="@Model.Filtros.Personalizacao" asp-route-encomendas="@Model.Filtros.Encomendas">Próxima</a>
                 }
             </nav>
         }

@@ -10,14 +10,14 @@ namespace FAM.Presentation.UI.Web.Controllers
     {
         [HttpGet]
         public async Task<IActionResult> Index(string? busca, CategoriaProduto? categoria, string? local,
-            bool personalizacao, int pagina = 1, CancellationToken ct = default)
+            bool personalizacao, bool encomendas, int pagina = 1, CancellationToken ct = default)
         {
             busca = busca?.Trim();
             if (busca?.Length > 150)
                 busca = busca[..150];
             if (categoria.HasValue && !Enum.IsDefined(categoria.Value))
                 categoria = null;
-            return View(await catalogo.BuscarVitrineAsync(new(busca, categoria, local, personalizacao, pagina), ct));
+            return View(await catalogo.BuscarVitrineAsync(new(busca, categoria, local, personalizacao, encomendas, pagina), ct));
         }
 
         [HttpGet]

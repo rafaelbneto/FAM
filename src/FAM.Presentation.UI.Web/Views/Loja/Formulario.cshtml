@@ -4,7 +4,7 @@
     var acao = lojaId.HasValue ? "Editar" : "Criar";
     var temFoto = Model.TemFoto;
     var fotoAtual = temFoto ? Url.Action("Foto", new { id = lojaId }) : null;
-    ViewData["Title"] = lojaId.HasValue ? "Editar perfil" : "Criar perfil";
+    ViewData["Title"] = lojaId.HasValue ? "Editar perfil" : "Abrir ateliê";
 }
 
 <section class="shop-panel atelier-form" aria-labelledby="perfil-titulo">

@@ -29,6 +29,12 @@ public sealed class ContaService(
             return [EmailDuplicado()];
         }
 
+        if (resultado.Succeeded)
+        {
+            await sessao.SignInAsync(usuario, isPersistent: false);
+            return [];
+        }
+
         return resultado.Errors.Select(erro =>
             CodigoEmailDuplicado(erro.Code)
                 ? EmailDuplicado()
